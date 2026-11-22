@@ -1,0 +1,785 @@
+name: ci-feasibility
+on:
+  workflow_dispatch:
+    inputs:
+      flet_version:
+        description: Exact Flet version installed on the runner and bundled into every built app
+        type: string
+        default: '1.0.4'
+      python_version:
+        description: CPython version used on the runner and bundled into every built app
+        type: string
+        default: '3.12'
+      platforms:
+        description: Which job groups to run
+        type: choice
+        options: [all, core, linux, windows, macos, android, ios]
+        default: all
+permissions:
+  contents: read
+concurrency:
+  group: ci-feasibility-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  CI: 'true'
+  FLET_VERSION: ${{ inputs.flet_version }}
+  PYTHON_VERSION: ${{ inputs.python_version }}
+defaults:
+  run:
+    shell: bash
+jobs:
+  core-tests:
+    name: core-tests (${{ matrix.os }})
+    if: ${{ inputs.platforms == 'all' || inputs.platforms == 'core' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    steps:
+      - name: 'Check out repository'
+        uses: actions/checkout@v4
+      - name: 'Set up Python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version }}
+      - name: 'Prepare evidence directory'
+        id: prepare
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence"
+          echo "EVIDENCE=$RUNNER_TEMP/evidence" >> "$GITHUB_ENV"
+          echo "STAGE=$RUNNER_TEMP/poc_build" >> "$GITHUB_ENV"
+      - name: 'Snapshot checkout before the run'
+        id: snapshot_before
+        run: |
+          python ci_feasibility/tree_hash.py snapshot --root . --output "$EVIDENCE/tree_before.json"
+      - name: 'Record environment before Flet install'
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/env_report.py --label before --output "$EVIDENCE/env_before.json"
+      - name: 'Install project requirements'
+        id: install
+        continue-on-error: true
+        run: |
+          python -m pip install --upgrade pip 2>&1 | tee "$EVIDENCE/install.log"
+          python -m pip install -r requirements.txt reportlab 2>&1 | tee -a "$EVIDENCE/install.log"
+      - name: 'Check the vendored core is byte-identical'
+        id: vendor_check
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python poc/tools/vendor_core.py check 2>&1 | tee "$EVIDENCE/vendor_check.log"
+      - name: 'Run the existing test suite including conformance tests'
+        id: tests
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python -m unittest discover -s tests -v 2>&1 | tee "$EVIDENCE/unittest.log"
+      - name: 'Measure the known flaky survival-mode test without modifying it'
+        id: flake_probe
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/repeat_test.py --test-id tests.test_mobile_ui.TestExamFlows.test_every_mode_can_be_started_and_finished --runs 20 --output "$EVIDENCE/survival_flake_probe.json"
+      - name: 'Verify the checkout was not modified'
+        id: source_unchanged
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/tree_hash.py snapshot --root . --output "$EVIDENCE/tree_after.json"
+          python ci_feasibility/tree_hash.py compare --before "$EVIDENCE/tree_before.json" --after "$EVIDENCE/tree_after.json" --output "$EVIDENCE/tree_compare.json"
+      - name: 'Record stage outcomes'
+        if: always()
+        run: |
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job core-tests --variant ${{ matrix.os }} --stage install --outcome "${{ steps.install.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job core-tests --variant ${{ matrix.os }} --stage vendor_check --outcome "${{ steps.vendor_check.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job core-tests --variant ${{ matrix.os }} --stage tests --outcome "${{ steps.tests.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job core-tests --variant ${{ matrix.os }} --stage flake_probe --outcome "${{ steps.flake_probe.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job core-tests --variant ${{ matrix.os }} --stage source_unchanged --outcome "${{ steps.source_unchanged.outcome || 'skipped' }}"
+      - name: 'Upload evidence'
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-core-tests-${{ matrix.os }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 14
+          if-no-files-found: warn
+      - name: 'Fail the job when any recorded stage failed'
+        if: always()
+        run: |
+          python ci_feasibility/record_status.py finalize --file "$EVIDENCE/status.json"
+  desktop-linux:
+    name: desktop-linux
+    if: ${{ inputs.platforms == 'all' || inputs.platforms == 'linux' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: 'Check out repository'
+        uses: actions/checkout@v4
+      - name: 'Set up Python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version }}
+      - name: 'Prepare evidence directory'
+        id: prepare
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence"
+          echo "EVIDENCE=$RUNNER_TEMP/evidence" >> "$GITHUB_ENV"
+          echo "STAGE=$RUNNER_TEMP/poc_build" >> "$GITHUB_ENV"
+      - name: 'Install Linux build dependencies'
+        id: linux_dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev xvfb jq
+      - name: 'Snapshot checkout before the run'
+        id: snapshot_before
+        run: |
+          python ci_feasibility/tree_hash.py snapshot --root . --output "$EVIDENCE/tree_before.json"
+      - name: 'Record environment before Flet install'
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/env_report.py --label before --output "$EVIDENCE/env_before.json"
+      - name: 'Install pinned Flet and project requirements'
+        id: install
+        continue-on-error: true
+        run: |
+          python -m pip install --upgrade pip 2>&1 | tee "$EVIDENCE/install.log"
+          python -m pip install "flet[all]==$FLET_VERSION" -r requirements.txt reportlab 2>&1 | tee -a "$EVIDENCE/install.log"
+          python -m pip show flet flet-cli flet-desktop 2>&1 | tee -a "$EVIDENCE/install.log"
+      - name: 'Check the vendored core is byte-identical'
+        id: vendor_check
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python poc/tools/vendor_core.py check 2>&1 | tee "$EVIDENCE/vendor_check.log"
+      - name: 'Run the PoC desktop self-test with real pdfplumber and pypdfium2'
+        id: desktop_selftest
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python poc/tools/run_selftest_desktop.py "$EVIDENCE/poc_selftest.json" 2>&1 | tee "$EVIDENCE/poc_selftest.log"
+      - name: 'Stage an isolated copy of the PoC'
+        id: staging
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/stage_poc.py --source poc --destination "$STAGE" --profile r1 --flet-version "$FLET_VERSION" --evidence "$EVIDENCE"
+      - name: 'Check the PoC against the real Flet API'
+        id: api_check
+        if: always() && steps.staging.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/flet_api_check.py --source-directory "$STAGE/src" --output "$EVIDENCE/api_check.json" 2>&1 | tee "$EVIDENCE/api_check.log"
+      - name: 'Build with the pinned Flet'
+        id: build
+        if: always() && steps.staging.outcome == 'success'
+        continue-on-error: true
+        run: |
+          cd "$STAGE"
+          flet build linux --verbose --python-version "$PYTHON_VERSION" 2>&1 | tee "$EVIDENCE/build.log"
+      - name: 'Record build artifact metadata'
+        id: artifacts
+        if: always() && steps.build.outcome != 'skipped'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/artifact_metadata.py --root "$STAGE/build/linux" --output "$EVIDENCE/artifacts.json"
+      - name: 'Launch the built application briefly'
+        id: launch_smoke
+        if: always() && steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          xvfb-run -a python ci_feasibility/launch_smoke.py --platform linux --bundle-directory "$STAGE/build/linux" --preferred-name "Exam Trainer PoC" --seconds 25 --output "$EVIDENCE/launch.json" --log "$EVIDENCE/launch.log"
+      - name: 'Record environment after the build'
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/env_report.py --label after --output "$EVIDENCE/env_after.json"
+      - name: 'Verify the checkout was not modified'
+        id: source_unchanged
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/tree_hash.py snapshot --root . --output "$EVIDENCE/tree_after.json"
+          python ci_feasibility/tree_hash.py compare --before "$EVIDENCE/tree_before.json" --after "$EVIDENCE/tree_after.json" --output "$EVIDENCE/tree_compare.json"
+      - name: 'Record stage outcomes'
+        if: always()
+        run: |
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-linux --variant ${{ runner.os }} --stage install --outcome "${{ steps.install.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-linux --variant ${{ runner.os }} --stage vendor_check --outcome "${{ steps.vendor_check.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-linux --variant ${{ runner.os }} --stage desktop_selftest --outcome "${{ steps.desktop_selftest.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-linux --variant ${{ runner.os }} --stage staging --outcome "${{ steps.staging.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-linux --variant ${{ runner.os }} --stage api_check --outcome "${{ steps.api_check.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-linux --variant ${{ runner.os }} --stage build --outcome "${{ steps.build.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-linux --variant ${{ runner.os }} --stage artifacts --outcome "${{ steps.artifacts.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-linux --variant ${{ runner.os }} --stage launch_smoke --outcome "${{ steps.launch_smoke.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-linux --variant ${{ runner.os }} --stage source_unchanged --outcome "${{ steps.source_unchanged.outcome || 'skipped' }}"
+      - name: 'Upload evidence'
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-desktop-linux
+          path: ${{ runner.temp }}/evidence
+          retention-days: 14
+          if-no-files-found: warn
+      - name: 'Fail the job when any recorded stage failed'
+        if: always()
+        run: |
+          python ci_feasibility/record_status.py finalize --file "$EVIDENCE/status.json"
+  desktop-windows:
+    name: desktop-windows
+    if: ${{ inputs.platforms == 'all' || inputs.platforms == 'windows' }}
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - name: 'Check out repository'
+        uses: actions/checkout@v4
+      - name: 'Set up Python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version }}
+      - name: 'Prepare evidence directory'
+        id: prepare
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence"
+          echo "EVIDENCE=$RUNNER_TEMP/evidence" >> "$GITHUB_ENV"
+          echo "STAGE=$RUNNER_TEMP/poc_build" >> "$GITHUB_ENV"
+      - name: 'Snapshot checkout before the run'
+        id: snapshot_before
+        run: |
+          python ci_feasibility/tree_hash.py snapshot --root . --output "$EVIDENCE/tree_before.json"
+      - name: 'Record environment before Flet install'
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/env_report.py --label before --output "$EVIDENCE/env_before.json"
+      - name: 'Install pinned Flet and project requirements'
+        id: install
+        continue-on-error: true
+        run: |
+          python -m pip install --upgrade pip 2>&1 | tee "$EVIDENCE/install.log"
+          python -m pip install "flet[all]==$FLET_VERSION" -r requirements.txt reportlab 2>&1 | tee -a "$EVIDENCE/install.log"
+          python -m pip show flet flet-cli flet-desktop 2>&1 | tee -a "$EVIDENCE/install.log"
+      - name: 'Check the vendored core is byte-identical'
+        id: vendor_check
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python poc/tools/vendor_core.py check 2>&1 | tee "$EVIDENCE/vendor_check.log"
+      - name: 'Run the PoC desktop self-test with real pdfplumber and pypdfium2'
+        id: desktop_selftest
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python poc/tools/run_selftest_desktop.py "$EVIDENCE/poc_selftest.json" 2>&1 | tee "$EVIDENCE/poc_selftest.log"
+      - name: 'Stage an isolated copy of the PoC'
+        id: staging
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/stage_poc.py --source poc --destination "$STAGE" --profile r1 --flet-version "$FLET_VERSION" --evidence "$EVIDENCE"
+      - name: 'Check the PoC against the real Flet API'
+        id: api_check
+        if: always() && steps.staging.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/flet_api_check.py --source-directory "$STAGE/src" --output "$EVIDENCE/api_check.json" 2>&1 | tee "$EVIDENCE/api_check.log"
+      - name: 'Build with the pinned Flet'
+        id: build
+        if: always() && steps.staging.outcome == 'success'
+        continue-on-error: true
+        run: |
+          cd "$STAGE"
+          flet build windows --verbose --python-version "$PYTHON_VERSION" 2>&1 | tee "$EVIDENCE/build.log"
+      - name: 'Record build artifact metadata'
+        id: artifacts
+        if: always() && steps.build.outcome != 'skipped'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/artifact_metadata.py --root "$STAGE/build/windows" --output "$EVIDENCE/artifacts.json"
+      - name: 'Launch the built application briefly'
+        id: launch_smoke
+        if: always() && steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/launch_smoke.py --platform windows --bundle-directory "$STAGE/build/windows" --preferred-name "Exam Trainer PoC" --seconds 25 --output "$EVIDENCE/launch.json" --log "$EVIDENCE/launch.log"
+      - name: 'Record environment after the build'
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/env_report.py --label after --output "$EVIDENCE/env_after.json"
+      - name: 'Verify the checkout was not modified'
+        id: source_unchanged
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/tree_hash.py snapshot --root . --output "$EVIDENCE/tree_after.json"
+          python ci_feasibility/tree_hash.py compare --before "$EVIDENCE/tree_before.json" --after "$EVIDENCE/tree_after.json" --output "$EVIDENCE/tree_compare.json"
+      - name: 'Record stage outcomes'
+        if: always()
+        run: |
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-windows --variant ${{ runner.os }} --stage install --outcome "${{ steps.install.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-windows --variant ${{ runner.os }} --stage vendor_check --outcome "${{ steps.vendor_check.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-windows --variant ${{ runner.os }} --stage desktop_selftest --outcome "${{ steps.desktop_selftest.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-windows --variant ${{ runner.os }} --stage staging --outcome "${{ steps.staging.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-windows --variant ${{ runner.os }} --stage api_check --outcome "${{ steps.api_check.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-windows --variant ${{ runner.os }} --stage build --outcome "${{ steps.build.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-windows --variant ${{ runner.os }} --stage artifacts --outcome "${{ steps.artifacts.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-windows --variant ${{ runner.os }} --stage launch_smoke --outcome "${{ steps.launch_smoke.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-windows --variant ${{ runner.os }} --stage source_unchanged --outcome "${{ steps.source_unchanged.outcome || 'skipped' }}"
+      - name: 'Upload evidence'
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-desktop-windows
+          path: ${{ runner.temp }}/evidence
+          retention-days: 14
+          if-no-files-found: warn
+      - name: 'Fail the job when any recorded stage failed'
+        if: always()
+        run: |
+          python ci_feasibility/record_status.py finalize --file "$EVIDENCE/status.json"
+  desktop-macos:
+    name: desktop-macos
+    if: ${{ inputs.platforms == 'all' || inputs.platforms == 'macos' }}
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: 'Check out repository'
+        uses: actions/checkout@v4
+      - name: 'Set up Python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version }}
+      - name: 'Prepare evidence directory'
+        id: prepare
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence"
+          echo "EVIDENCE=$RUNNER_TEMP/evidence" >> "$GITHUB_ENV"
+          echo "STAGE=$RUNNER_TEMP/poc_build" >> "$GITHUB_ENV"
+      - name: 'Snapshot checkout before the run'
+        id: snapshot_before
+        run: |
+          python ci_feasibility/tree_hash.py snapshot --root . --output "$EVIDENCE/tree_before.json"
+      - name: 'Record environment before Flet install'
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/env_report.py --label before --output "$EVIDENCE/env_before.json"
+      - name: 'Install pinned Flet and project requirements'
+        id: install
+        continue-on-error: true
+        run: |
+          python -m pip install --upgrade pip 2>&1 | tee "$EVIDENCE/install.log"
+          python -m pip install "flet[all]==$FLET_VERSION" -r requirements.txt reportlab 2>&1 | tee -a "$EVIDENCE/install.log"
+          python -m pip show flet flet-cli flet-desktop 2>&1 | tee -a "$EVIDENCE/install.log"
+      - name: 'Check the vendored core is byte-identical'
+        id: vendor_check
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python poc/tools/vendor_core.py check 2>&1 | tee "$EVIDENCE/vendor_check.log"
+      - name: 'Run the PoC desktop self-test with real pdfplumber and pypdfium2'
+        id: desktop_selftest
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python poc/tools/run_selftest_desktop.py "$EVIDENCE/poc_selftest.json" 2>&1 | tee "$EVIDENCE/poc_selftest.log"
+      - name: 'Stage an isolated copy of the PoC'
+        id: staging
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/stage_poc.py --source poc --destination "$STAGE" --profile r1 --flet-version "$FLET_VERSION" --evidence "$EVIDENCE"
+      - name: 'Check the PoC against the real Flet API'
+        id: api_check
+        if: always() && steps.staging.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/flet_api_check.py --source-directory "$STAGE/src" --output "$EVIDENCE/api_check.json" 2>&1 | tee "$EVIDENCE/api_check.log"
+      - name: 'Build with the pinned Flet'
+        id: build
+        if: always() && steps.staging.outcome == 'success'
+        continue-on-error: true
+        run: |
+          cd "$STAGE"
+          flet build macos --verbose --python-version "$PYTHON_VERSION" 2>&1 | tee "$EVIDENCE/build.log"
+      - name: 'Record build artifact metadata'
+        id: artifacts
+        if: always() && steps.build.outcome != 'skipped'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/artifact_metadata.py --root "$STAGE/build/macos" --output "$EVIDENCE/artifacts.json"
+      - name: 'Launch the built application briefly'
+        id: launch_smoke
+        if: always() && steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/launch_smoke.py --platform macos --bundle-directory "$STAGE/build/macos" --preferred-name "Exam Trainer PoC" --seconds 25 --output "$EVIDENCE/launch.json" --log "$EVIDENCE/launch.log"
+      - name: 'Record environment after the build'
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/env_report.py --label after --output "$EVIDENCE/env_after.json"
+      - name: 'Verify the checkout was not modified'
+        id: source_unchanged
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/tree_hash.py snapshot --root . --output "$EVIDENCE/tree_after.json"
+          python ci_feasibility/tree_hash.py compare --before "$EVIDENCE/tree_before.json" --after "$EVIDENCE/tree_after.json" --output "$EVIDENCE/tree_compare.json"
+      - name: 'Record stage outcomes'
+        if: always()
+        run: |
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-macos --variant ${{ runner.os }} --stage install --outcome "${{ steps.install.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-macos --variant ${{ runner.os }} --stage vendor_check --outcome "${{ steps.vendor_check.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-macos --variant ${{ runner.os }} --stage desktop_selftest --outcome "${{ steps.desktop_selftest.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-macos --variant ${{ runner.os }} --stage staging --outcome "${{ steps.staging.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-macos --variant ${{ runner.os }} --stage api_check --outcome "${{ steps.api_check.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-macos --variant ${{ runner.os }} --stage build --outcome "${{ steps.build.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-macos --variant ${{ runner.os }} --stage artifacts --outcome "${{ steps.artifacts.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-macos --variant ${{ runner.os }} --stage launch_smoke --outcome "${{ steps.launch_smoke.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job desktop-macos --variant ${{ runner.os }} --stage source_unchanged --outcome "${{ steps.source_unchanged.outcome || 'skipped' }}"
+      - name: 'Upload evidence'
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-desktop-macos
+          path: ${{ runner.temp }}/evidence
+          retention-days: 14
+          if-no-files-found: warn
+      - name: 'Fail the job when any recorded stage failed'
+        if: always()
+        run: |
+          python ci_feasibility/record_status.py finalize --file "$EVIDENCE/status.json"
+  android:
+    name: android (${{ matrix.variant }})
+    if: ${{ inputs.platforms == 'all' || inputs.platforms == 'android' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: r1-arm64-v8a
+            profile: r1
+            arch: arm64-v8a
+            build_aab: true
+          - variant: vendored-arm64-v8a
+            profile: vendored
+            arch: arm64-v8a
+            build_aab: false
+          - variant: r1-default-archs
+            profile: r1
+            arch: default
+            build_aab: false
+    steps:
+      - name: 'Check out repository'
+        uses: actions/checkout@v4
+      - name: 'Set up Python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version }}
+      - name: 'Prepare evidence directory'
+        id: prepare
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence"
+          echo "EVIDENCE=$RUNNER_TEMP/evidence" >> "$GITHUB_ENV"
+          echo "STAGE=$RUNNER_TEMP/poc_build" >> "$GITHUB_ENV"
+      - name: 'Snapshot checkout before the run'
+        id: snapshot_before
+        run: |
+          python ci_feasibility/tree_hash.py snapshot --root . --output "$EVIDENCE/tree_before.json"
+      - name: 'Record environment before Flet install'
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/env_report.py --label before --output "$EVIDENCE/env_before.json"
+      - name: 'Install pinned Flet and project requirements'
+        id: install
+        continue-on-error: true
+        run: |
+          python -m pip install --upgrade pip 2>&1 | tee "$EVIDENCE/install.log"
+          python -m pip install "flet[all]==$FLET_VERSION" -r requirements.txt reportlab 2>&1 | tee -a "$EVIDENCE/install.log"
+          python -m pip show flet flet-cli flet-desktop 2>&1 | tee -a "$EVIDENCE/install.log"
+      - name: 'Check the vendored core is byte-identical'
+        id: vendor_check
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python poc/tools/vendor_core.py check 2>&1 | tee "$EVIDENCE/vendor_check.log"
+      - name: 'Stage an isolated copy of the PoC'
+        id: staging
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/stage_poc.py --source poc --destination "$STAGE" --profile ${{ matrix.profile }} --flet-version "$FLET_VERSION" --evidence "$EVIDENCE"
+      - name: 'Check the PoC against the real Flet API'
+        id: api_check
+        if: always() && steps.staging.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/flet_api_check.py --source-directory "$STAGE/src" --output "$EVIDENCE/api_check.json" 2>&1 | tee "$EVIDENCE/api_check.log"
+      - name: 'Select architectures'
+        id: arch
+        run: |
+          if [ "${{ matrix.arch }}" = "default" ]; then ARCH_ARGS=""; else ARCH_ARGS="--arch ${{ matrix.arch }}"; fi
+          echo "ARCH_ARGS=$ARCH_ARGS" >> "$GITHUB_ENV"
+      - name: 'Build APK with the pinned Flet'
+        id: build
+        if: always() && steps.staging.outcome == 'success'
+        continue-on-error: true
+        run: |
+          cd "$STAGE"
+          flet build apk --verbose --python-version "$PYTHON_VERSION" $ARCH_ARGS 2>&1 | tee "$EVIDENCE/build.log"
+      - name: 'Build AAB with the pinned Flet'
+        id: build_aab
+        if: always() && matrix.build_aab == true && steps.staging.outcome == 'success'
+        continue-on-error: true
+        run: |
+          cd "$STAGE"
+          flet build aab --verbose --python-version "$PYTHON_VERSION" $ARCH_ARGS 2>&1 | tee "$EVIDENCE/build_aab.log"
+      - name: 'Locate outputs and record artifact metadata'
+        id: artifacts
+        if: always() && steps.build.outcome != 'skipped'
+        continue-on-error: true
+        run: |
+          APK_LIST=$(find "$STAGE/build/apk" -name '*.apk' 2>/dev/null | sort)
+          AAB_LIST=$(find "$STAGE/build/aab" -name '*.aab' 2>/dev/null | sort)
+          echo "APK_LIST<<EOF" >> "$GITHUB_ENV"; echo "$APK_LIST" >> "$GITHUB_ENV"; echo "EOF" >> "$GITHUB_ENV"
+          echo "AAB_LIST<<EOF" >> "$GITHUB_ENV"; echo "$AAB_LIST" >> "$GITHUB_ENV"; echo "EOF" >> "$GITHUB_ENV"
+          echo "$APK_LIST" "$AAB_LIST"
+          python ci_feasibility/artifact_metadata.py --root "$STAGE/build/apk" --output "$EVIDENCE/artifacts.json"
+      - name: 'Install build-tools 35 for the zipalign cross-check'
+        id: buildtools
+        if: always()
+        continue-on-error: true
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;35.0.0" > "$EVIDENCE/sdkmanager.log" 2>&1 || true
+          tail -5 "$EVIDENCE/sdkmanager.log"
+      - name: 'Inspect native libraries for 16 KB page-size alignment'
+        id: so_alignment
+        if: always() && steps.artifacts.outcome != 'skipped'
+        continue-on-error: true
+        run: |
+          STATUS=0
+          COUNTER=0
+          while IFS= read -r ARCHIVE; do
+            [ -n "$ARCHIVE" ] || continue
+            COUNTER=$((COUNTER + 1))
+            NAME="so_alignment_apk.json"; [ "$COUNTER" -gt 1 ] && NAME="so_alignment_apk_$COUNTER.json"
+            python ci_feasibility/inspect_so_alignment.py --archive "$ARCHIVE" --output "$EVIDENCE/$NAME" || STATUS=1
+          done <<< "$APK_LIST"
+          while IFS= read -r ARCHIVE; do
+            [ -n "$ARCHIVE" ] || continue
+            python ci_feasibility/inspect_so_alignment.py --archive "$ARCHIVE" --output "$EVIDENCE/so_alignment_aab.json" || STATUS=1
+          done <<< "$AAB_LIST"
+          [ -n "$APK_LIST$AAB_LIST" ] || { echo "no APK or AAB was produced"; STATUS=1; }
+          exit $STATUS
+      - name: 'Cross-check with zipalign'
+        id: zipalign
+        if: always() && steps.artifacts.outcome != 'skipped'
+        continue-on-error: true
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          ZIPALIGN=$(find "$SDK_ROOT/build-tools" -name zipalign 2>/dev/null | sort -V | tail -1)
+          echo "zipalign: $ZIPALIGN" | tee "$EVIDENCE/zipalign.log"
+          [ -n "$ZIPALIGN" ] || exit 1
+          STATUS=0
+          while IFS= read -r ARCHIVE; do
+            [ -n "$ARCHIVE" ] || continue
+            "$ZIPALIGN" -c -P 16 -v 4 "$ARCHIVE" 2>&1 | tee -a "$EVIDENCE/zipalign.log" || STATUS=1
+          done <<< "$APK_LIST"
+          exit $STATUS
+      - name: 'Record environment after the build'
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/env_report.py --label after --output "$EVIDENCE/env_after.json"
+      - name: 'Verify the checkout was not modified'
+        id: source_unchanged
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/tree_hash.py snapshot --root . --output "$EVIDENCE/tree_after.json"
+          python ci_feasibility/tree_hash.py compare --before "$EVIDENCE/tree_before.json" --after "$EVIDENCE/tree_after.json" --output "$EVIDENCE/tree_compare.json"
+      - name: 'Record stage outcomes'
+        if: always()
+        run: |
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job android --variant ${{ matrix.variant }} --stage install --outcome "${{ steps.install.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job android --variant ${{ matrix.variant }} --stage vendor_check --outcome "${{ steps.vendor_check.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job android --variant ${{ matrix.variant }} --stage staging --outcome "${{ steps.staging.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job android --variant ${{ matrix.variant }} --stage api_check --outcome "${{ steps.api_check.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job android --variant ${{ matrix.variant }} --stage build --outcome "${{ steps.build.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job android --variant ${{ matrix.variant }} --stage aab_build --outcome "${{ steps.build_aab.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job android --variant ${{ matrix.variant }} --stage artifacts --outcome "${{ steps.artifacts.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job android --variant ${{ matrix.variant }} --stage so_alignment --outcome "${{ steps.so_alignment.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job android --variant ${{ matrix.variant }} --stage zipalign --outcome "${{ steps.zipalign.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job android --variant ${{ matrix.variant }} --stage source_unchanged --outcome "${{ steps.source_unchanged.outcome || 'skipped' }}"
+      - name: 'Upload evidence'
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-android-${{ matrix.variant }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 14
+          if-no-files-found: warn
+      - name: 'Fail the job when any recorded stage failed'
+        if: always()
+        run: |
+          python ci_feasibility/record_status.py finalize --file "$EVIDENCE/status.json"
+  ios-simulator:
+    name: ios-simulator (${{ matrix.profile }})
+    if: ${{ inputs.platforms == 'all' || inputs.platforms == 'ios' }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [r1, vendored]
+    steps:
+      - name: 'Check out repository'
+        uses: actions/checkout@v4
+      - name: 'Set up Python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version }}
+      - name: 'Prepare evidence directory'
+        id: prepare
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence"
+          echo "EVIDENCE=$RUNNER_TEMP/evidence" >> "$GITHUB_ENV"
+          echo "STAGE=$RUNNER_TEMP/poc_build" >> "$GITHUB_ENV"
+      - name: 'Snapshot checkout before the run'
+        id: snapshot_before
+        run: |
+          python ci_feasibility/tree_hash.py snapshot --root . --output "$EVIDENCE/tree_before.json"
+      - name: 'Record environment before Flet install'
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/env_report.py --label before --output "$EVIDENCE/env_before.json"
+      - name: 'Install pinned Flet and project requirements'
+        id: install
+        continue-on-error: true
+        run: |
+          python -m pip install --upgrade pip 2>&1 | tee "$EVIDENCE/install.log"
+          python -m pip install "flet[all]==$FLET_VERSION" -r requirements.txt reportlab 2>&1 | tee -a "$EVIDENCE/install.log"
+          python -m pip show flet flet-cli flet-desktop 2>&1 | tee -a "$EVIDENCE/install.log"
+      - name: 'Check the vendored core is byte-identical'
+        id: vendor_check
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python poc/tools/vendor_core.py check 2>&1 | tee "$EVIDENCE/vendor_check.log"
+      - name: 'Stage an isolated copy of the PoC'
+        id: staging
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/stage_poc.py --source poc --destination "$STAGE" --profile ${{ matrix.profile }} --flet-version "$FLET_VERSION" --evidence "$EVIDENCE"
+      - name: 'Check the PoC against the real Flet API'
+        id: api_check
+        if: always() && steps.staging.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/flet_api_check.py --source-directory "$STAGE/src" --output "$EVIDENCE/api_check.json" 2>&1 | tee "$EVIDENCE/api_check.log"
+      - name: 'Build the iOS Simulator bundle with the pinned Flet'
+        id: build
+        if: always() && steps.staging.outcome == 'success'
+        continue-on-error: true
+        run: |
+          cd "$STAGE"
+          flet build ios-simulator --verbose --python-version "$PYTHON_VERSION" 2>&1 | tee "$EVIDENCE/build.log"
+      - name: 'Locate the simulator bundle and record artifact metadata'
+        id: artifacts
+        if: always() && steps.build.outcome != 'skipped'
+        continue-on-error: true
+        run: |
+          APP=$(find "$STAGE/build" -maxdepth 5 -name '*.app' -not -path '*/flutter/*' -not -path '*/DerivedData/*' 2>/dev/null | head -1)
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          echo "simulator bundle: $APP"
+          [ -n "$APP" ] || { echo "no .app bundle found under $STAGE/build"; exit 1; }
+          python ci_feasibility/artifact_metadata.py --root "$APP" --output "$EVIDENCE/artifacts.json"
+      - name: 'Inspect Mach-O platforms in the bundle'
+        id: bundle_inspection
+        if: always() && steps.artifacts.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python ci_feasibility/inspect_ios_bundle.py --app "$APP" --output "$EVIDENCE/ios_bundle.json"
+      - name: 'Install and launch on an iOS Simulator'
+        id: simulator_smoke
+        if: always() && steps.artifacts.outcome == 'success'
+        continue-on-error: true
+        run: |
+          BUNDLE_ID=$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['bundle_identifier'])" "$EVIDENCE/ios_bundle.json")
+          python ci_feasibility/simulator_smoke.py --app "$APP" --bundle-identifier "$BUNDLE_ID" --seconds 25 --output "$EVIDENCE/simulator_smoke.json" --screenshot "$EVIDENCE/simulator.png"
+      - name: 'Record environment after the build'
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/env_report.py --label after --output "$EVIDENCE/env_after.json"
+      - name: 'Verify the checkout was not modified'
+        id: source_unchanged
+        if: always()
+        continue-on-error: true
+        run: |
+          python ci_feasibility/tree_hash.py snapshot --root . --output "$EVIDENCE/tree_after.json"
+          python ci_feasibility/tree_hash.py compare --before "$EVIDENCE/tree_before.json" --after "$EVIDENCE/tree_after.json" --output "$EVIDENCE/tree_compare.json"
+      - name: 'Record stage outcomes'
+        if: always()
+        run: |
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job ios-simulator --variant ${{ matrix.profile }} --stage install --outcome "${{ steps.install.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job ios-simulator --variant ${{ matrix.profile }} --stage vendor_check --outcome "${{ steps.vendor_check.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job ios-simulator --variant ${{ matrix.profile }} --stage staging --outcome "${{ steps.staging.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job ios-simulator --variant ${{ matrix.profile }} --stage api_check --outcome "${{ steps.api_check.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job ios-simulator --variant ${{ matrix.profile }} --stage build --outcome "${{ steps.build.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job ios-simulator --variant ${{ matrix.profile }} --stage artifacts --outcome "${{ steps.artifacts.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job ios-simulator --variant ${{ matrix.profile }} --stage bundle_inspection --outcome "${{ steps.bundle_inspection.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job ios-simulator --variant ${{ matrix.profile }} --stage simulator_smoke --outcome "${{ steps.simulator_smoke.outcome || 'skipped' }}"
+          python ci_feasibility/record_status.py add --file "$EVIDENCE/status.json" --job ios-simulator --variant ${{ matrix.profile }} --stage source_unchanged --outcome "${{ steps.source_unchanged.outcome || 'skipped' }}"
+      - name: 'Upload evidence'
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-ios-simulator-${{ matrix.profile }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 14
+          if-no-files-found: warn
+      - name: 'Fail the job when any recorded stage failed'
+        if: always()
+        run: |
+          python ci_feasibility/record_status.py finalize --file "$EVIDENCE/status.json"
+  report:
+    name: evidence-report
+    if: ${{ always() && !cancelled() }}
+    needs: [core-tests, desktop-linux, desktop-windows, desktop-macos, android, ios-simulator]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: 'Check out repository'
+        uses: actions/checkout@v4
+      - name: 'Set up Python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version }}
+      - name: 'Download all evidence'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: evidence-*
+          path: evidence_all
+      - name: 'Generate the evidence report'
+        run: |
+          python ci_feasibility/make_report.py --evidence-root evidence_all --output EVIDENCE_REPORT.md --run-note "Flet ${FLET_VERSION}, Python ${PYTHON_VERSION}, workflow run ${{ github.run_id }} attempt ${{ github.run_attempt }}"
+          cat EVIDENCE_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - name: 'Upload the report'
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-report
+          path: EVIDENCE_REPORT.md
+          retention-days: 30
