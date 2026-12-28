@@ -1,0 +1,11 @@
+=== baseline with private fixture present ===
+00:00 +0: loading /workspace/chats/955d2d74766072b03b64e402/flutter/test/pdf/real_pdf_baseline_test.dart
+00:00 +0: 166-page real PDF matches the permanent Python baseline
+00:01 +1: All tests passed!
+PRESENT_EXIT=0
+=== baseline with private fixture absent (public CI behavior) ===
+00:00 +0: loading /workspace/chats/955d2d74766072b03b64e402/flutter/test/pdf/real_pdf_baseline_test.dart
+00:00 +0: 166-page real PDF matches the permanent Python baseline
+  Skip: Private real UNEC PDF/reference is not redistributed in the public release branch
+00:00 +0 ~1: All tests skipped.
+ABSENT_EXIT=0

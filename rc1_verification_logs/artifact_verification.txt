@@ -1,0 +1,36 @@
+=== Linux artifact verification ===
+== verify_platform_artifacts: linux: flutter/build/linux/x64/release/bundle ==
+OK flutter/build/linux/x64/release/bundle/exam_trainer
+OK flutter/build/linux/x64/release/bundle/lib/libpdfium.so
+OK flutter/build/linux/x64/release/bundle/lib/libsqlite3.so
+OK flutter/build/linux/x64/release/bundle/lib/libpdfrx_pdfium_gate.so
+OK flutter/build/linux/x64/release/bundle/lib/libflutter_linux_gtk.so
+OK flutter/build/linux/x64/release/bundle/data/flutter_assets/AssetManifest.bin
+OK flutter/build/linux/x64/release/bundle/data/flutter_assets/assets/licenses/pdfium/LICENSE.pdfium-binaries.txt
+OK notices: flutter/build/linux/x64/release/bundle/data/flutter_assets/assets/licenses/pdfium (22 files)
+PASS: linux artifact packaging checks
+=== Android artifact verification ===
+== verify_platform_artifacts: android: flutter/build/app/outputs/flutter-apk/app-release.apk ==
+OK lib/arm64-v8a/libpdfium.so (6598376 bytes)
+OK lib/arm64-v8a/libsqlite3.so (1762768 bytes)
+OK lib/arm64-v8a/libpdfrx_pdfium_gate.so (8968 bytes)
+OK lib/armeabi-v7a/libpdfium.so (4324288 bytes)
+OK lib/armeabi-v7a/libsqlite3.so (1735492 bytes)
+OK lib/armeabi-v7a/libpdfrx_pdfium_gate.so (6180 bytes)
+OK lib/x86_64/libpdfium.so (6886848 bytes)
+OK lib/x86_64/libsqlite3.so (1752616 bytes)
+OK lib/x86_64/libpdfrx_pdfium_gate.so (8456 bytes)
+OK notices in APK: 22 files
+PASS: android artifact packaging checks
+=== Linux PDFium notices ===
+PASS: repository notices (21 licence files + packaging licence)
+PASS: linux artifact notices (flutter/build/linux/x64/release/bundle)
+=== Android PDFium notices ===
+PASS: repository notices (21 licence files + packaging licence)
+PASS: android artifact notices (flutter/build/app/outputs/flutter-apk/app-release.apk)
+=== Artifact hashes ===
+3be0409594658fc89a35c8440a88793ab34de5386403451fcdf4a8a3f08e0041  flutter/build/app/outputs/flutter-apk/app-release.apk
+de95497524de245e91f0241bc36d414483520974e9fca41f830acd2b92068bd4  flutter/build/linux/x64/release/bundle/exam_trainer
+1c251efce460d67437a4c76d4be9033ae2f17bf5603f5bff1af10209b94ca723  flutter/build/linux/x64/release/bundle/lib/libpdfium.so
+flutter/build/app/outputs/flutter-apk/app-release.apk 86018161 bytes
+flutter/build/linux/x64/release/bundle/exam_trainer 23656 bytes

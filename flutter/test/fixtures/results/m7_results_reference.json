@@ -1,0 +1,177 @@
+{
+ "config": {
+  "pdf_id": 1,
+  "mode": "sequential",
+  "pool": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "count": 6,
+  "shuffle_options": false,
+  "time_limit_min": null,
+  "lives": 1,
+  "revision": false,
+  "source": "pool",
+  "source_label": ""
+ },
+ "ids": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "ans": [
+  1,
+  0,
+  null,
+  1,
+  2,
+  1
+ ],
+ "flags": [
+  2,
+  4
+ ],
+ "summary": {
+  "n": 6,
+  "correct": 3,
+  "unanswered": 1,
+  "wrong": 2,
+  "percent": 50.0,
+  "duration": 12.0
+ },
+ "statuses": [
+  "correct",
+  "wrong",
+  "skipped",
+  "correct",
+  "wrong",
+  "correct"
+ ],
+ "verdicts": [
+  "✔ correct",
+  "✘ wrong",
+  "– unanswered",
+  "✔ correct",
+  "✘ wrong",
+  "✔ correct"
+ ],
+ "headers": [
+  "1.   (#1)   ✔ correct",
+  "2.   (#2)   ✘ wrong",
+  "3.   (#3)   – unanswered   ⚑ marked",
+  "4.   (#4)   ✔ correct",
+  "5.   (#5)   ✘ wrong   ⚑ marked",
+  "6.   (#6)   ✔ correct"
+ ],
+ "counts": {
+  "all": 6,
+  "wrong": 2,
+  "skipped": 1,
+  "marked": 2
+ },
+ "selected": {
+  "all": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "wrong": [
+   1,
+   4
+  ],
+  "skipped": [
+   2
+  ],
+  "marked": [
+   2,
+   4
+  ]
+ },
+ "wrong_ids": [
+  2,
+  3,
+  5
+ ],
+ "numbers_text": "2,3,5",
+ "results_text": "Exam Trainer - Sample\nSequential mode   00:12\nScore: 3 / 6 (50.0%)\nCorrect 3   Wrong 2   Unanswered 1\nWrong / unanswered: 2,3,5",
+ "export_selected": {
+  "all": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "wrong": [
+   1,
+   2,
+   4
+  ],
+  "marked": [
+   2,
+   4
+  ]
+ },
+ "ring_cases": {
+  "0": {
+   "text": "0%",
+   "color": "badb"
+  },
+  "12.5": {
+   "text": "12%",
+   "color": "badb"
+  },
+  "2.5": {
+   "text": "2%",
+   "color": "badb"
+  },
+  "35.714285714285715": {
+   "text": "36%",
+   "color": "badb"
+  },
+  "49.5": {
+   "text": "50%",
+   "color": "badb"
+  },
+  "50": {
+   "text": "50%",
+   "color": "warn"
+  },
+  "67.5": {
+   "text": "68%",
+   "color": "warn"
+  },
+  "69.9": {
+   "text": "70%",
+   "color": "warn"
+  },
+  "70": {
+   "text": "70%",
+   "color": "okb"
+  },
+  "100": {
+   "text": "100%",
+   "color": "okb"
+  },
+  "121.0": {
+   "text": "121%",
+   "color": "okb"
+  }
+ },
+ "pdf_name": "Sample",
+ "mode_label": "Sequential",
+ "review_subtitle": "Sample  ·  Sequential mode  ·  review",
+ "subtitle": "Sample  ·  Sequential mode",
+ "title": "3 / 6 correct"
+}

@@ -1,0 +1,676 @@
+{
+ "user_version": 1,
+ "schema": [
+  {
+   "type": "index",
+   "name": "idx_exams_finished",
+   "tbl_name": "exams",
+   "sql": "CREATE INDEX idx_exams_finished ON exams(finished_at)"
+  },
+  {
+   "type": "index",
+   "name": "idx_exams_pdf",
+   "tbl_name": "exams",
+   "sql": "CREATE INDEX idx_exams_pdf ON exams(pdf_id)"
+  },
+  {
+   "type": "index",
+   "name": "idx_qstate_num",
+   "tbl_name": "qstate",
+   "sql": "CREATE INDEX idx_qstate_num ON qstate(pdf_id, qnum)"
+  },
+  {
+   "type": "table",
+   "name": "categories",
+   "tbl_name": "categories",
+   "sql": "CREATE TABLE categories (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    name TEXT NOT NULL UNIQUE COLLATE NOCASE)"
+  },
+  {
+   "type": "table",
+   "name": "exam_answers",
+   "tbl_name": "exam_answers",
+   "sql": "CREATE TABLE exam_answers (\n    exam_id INTEGER NOT NULL REFERENCES exams(id) ON DELETE CASCADE,\n    pos INTEGER NOT NULL,\n    qnum INTEGER NOT NULL,\n    fp TEXT,\n    chosen INTEGER,\n    correct INTEGER NOT NULL DEFAULT 0,\n    flagged INTEGER NOT NULL DEFAULT 0,\n    opt_order TEXT,\n    PRIMARY KEY (exam_id, pos))"
+  },
+  {
+   "type": "table",
+   "name": "exams",
+   "tbl_name": "exams",
+   "sql": "CREATE TABLE exams (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    pdf_id INTEGER,\n    pdf_name TEXT NOT NULL,\n    mode TEXT NOT NULL,\n    kind TEXT NOT NULL DEFAULT 'exam',\n    source TEXT,\n    started_at TEXT,\n    finished_at TEXT NOT NULL,\n    n_questions INTEGER NOT NULL,\n    correct INTEGER NOT NULL,\n    wrong INTEGER NOT NULL,\n    unanswered INTEGER NOT NULL,\n    score REAL NOT NULL,\n    duration REAL NOT NULL DEFAULT 0,\n    config TEXT)"
+  },
+  {
+   "type": "table",
+   "name": "pdfs",
+   "tbl_name": "pdfs",
+   "sql": "CREATE TABLE pdfs (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    path TEXT NOT NULL,\n    path_key TEXT NOT NULL UNIQUE,\n    name TEXT NOT NULL,\n    category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,\n    sha256 TEXT, size INTEGER, mtime REAL,\n    q_count INTEGER NOT NULL DEFAULT 0,\n    added_at TEXT NOT NULL,\n    last_opened TEXT,\n    removed INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+   "type": "table",
+   "name": "qstate",
+   "tbl_name": "qstate",
+   "sql": "CREATE TABLE qstate (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    pdf_id INTEGER NOT NULL REFERENCES pdfs(id),\n    fp TEXT NOT NULL,\n    qnum INTEGER,\n    last_qnum INTEGER,\n    favorite INTEGER NOT NULL DEFAULT 0,\n    difficult INTEGER NOT NULL DEFAULT 0,\n    marked INTEGER NOT NULL DEFAULT 0,\n    note TEXT NOT NULL DEFAULT '',\n    times_wrong INTEGER NOT NULL DEFAULT 0,\n    times_correct INTEGER NOT NULL DEFAULT 0,\n    times_skipped INTEGER NOT NULL DEFAULT 0,\n    in_mistakes INTEGER NOT NULL DEFAULT 0,\n    in_skipped INTEGER NOT NULL DEFAULT 0,\n    last_result TEXT,\n    last_seen TEXT,\n    last_wrong TEXT,\n    stale INTEGER NOT NULL DEFAULT 0,\n    updated_at TEXT,\n    UNIQUE (pdf_id, fp))"
+  },
+  {
+   "type": "table",
+   "name": "session_state",
+   "tbl_name": "session_state",
+   "sql": "CREATE TABLE session_state (\n    id INTEGER PRIMARY KEY CHECK (id = 1),\n    data TEXT NOT NULL,\n    updated_at TEXT NOT NULL)"
+  },
+  {
+   "type": "table",
+   "name": "settings",
+   "tbl_name": "settings",
+   "sql": "CREATE TABLE settings (\n    key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+  },
+  {
+   "type": "table",
+   "name": "sqlite_sequence",
+   "tbl_name": "sqlite_sequence",
+   "sql": "CREATE TABLE sqlite_sequence(name,seq)"
+  }
+ ],
+ "tables": {
+  "settings": [
+   {
+    "key": "autosave_sessions",
+    "value": "false"
+   },
+   {
+    "key": "broken",
+    "value": "not json"
+   },
+   {
+    "key": "confirm_finish",
+    "value": "false"
+   },
+   {
+    "key": "custom_flag",
+    "value": "{\"keep\": [1, 2], \"unicode\": \"caf\\u00e9\"}"
+   },
+   {
+    "key": "default_count",
+    "value": "25"
+   },
+   {
+    "key": "default_mode",
+    "value": "\"practice\""
+   },
+   {
+    "key": "default_shuffle",
+    "value": "true"
+   },
+   {
+    "key": "font_size",
+    "value": "14"
+   },
+   {
+    "key": "fullscreen_exams",
+    "value": "true"
+   },
+   {
+    "key": "last_pdf_id",
+    "value": "1"
+   },
+   {
+    "key": "last_range",
+    "value": "\"1,5-10\""
+   },
+   {
+    "key": "legacy_imported",
+    "value": "false"
+   },
+   {
+    "key": "seen_help",
+    "value": "true"
+   },
+   {
+    "key": "theme",
+    "value": "\"dark\""
+   }
+  ],
+  "categories": [
+   {
+    "id": 1,
+    "name": "Math"
+   },
+   {
+    "id": 2,
+    "name": "Physics"
+   },
+   {
+    "id": 4,
+    "name": "Legacy category"
+   }
+  ],
+  "pdfs": [
+   {
+    "id": 1,
+    "path": "/home/user/exams/algebra.pdf",
+    "path_key": "/home/user/exams/algebra.pdf",
+    "name": "Algebra",
+    "category_id": 1,
+    "sha256": "aeb2cfb925581f5e6f12663c6f83a36fbb9aacc7f8a993798e82109684449183",
+    "size": 33371,
+    "mtime": 1798091017.0,
+    "q_count": 40,
+    "added_at": "2026-12-01T09:00:00",
+    "last_opened": "2026-12-20T18:30:00",
+    "removed": 0
+   },
+   {
+    "id": 2,
+    "path": "/home/user/exams/old.pdf",
+    "path_key": "/home/user/exams/old.pdf",
+    "name": "Old Physics",
+    "category_id": 2,
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "size": 1000,
+    "mtime": 1700000000.0,
+    "q_count": 12,
+    "added_at": "2026-12-01T09:00:00",
+    "last_opened": null,
+    "removed": 1
+   },
+   {
+    "id": 3,
+    "path": "/home/user/exams/notes.pdf",
+    "path_key": "/home/user/exams/notes.pdf",
+    "name": "Geometry notes",
+    "category_id": null,
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "size": 2000,
+    "mtime": 1700000100.0,
+    "q_count": 8,
+    "added_at": "2026-12-01T09:00:00",
+    "last_opened": "2026-12-23T08:00:00",
+    "removed": 0
+   }
+  ],
+  "qstate": [
+   {
+    "id": 1,
+    "pdf_id": 1,
+    "fp": "df5b4617c978bb7c",
+    "qnum": 1,
+    "last_qnum": null,
+    "favorite": 1,
+    "difficult": 0,
+    "marked": 1,
+    "note": "first note",
+    "times_wrong": 0,
+    "times_correct": 1,
+    "times_skipped": 0,
+    "in_mistakes": 0,
+    "in_skipped": 0,
+    "last_result": "correct",
+    "last_seen": "2026-12-01T09:00:00",
+    "last_wrong": null,
+    "stale": 0,
+    "updated_at": "2026-12-01T09:00:00"
+   },
+   {
+    "id": 2,
+    "pdf_id": 1,
+    "fp": "a72f1d14ba48afe3",
+    "qnum": 2,
+    "last_qnum": null,
+    "favorite": 0,
+    "difficult": 1,
+    "marked": 0,
+    "note": "",
+    "times_wrong": 1,
+    "times_correct": 0,
+    "times_skipped": 0,
+    "in_mistakes": 1,
+    "in_skipped": 0,
+    "last_result": "wrong",
+    "last_seen": "2026-12-01T09:00:00",
+    "last_wrong": "2026-12-01T09:00:00",
+    "stale": 0,
+    "updated_at": "2026-12-01T09:00:00"
+   },
+   {
+    "id": 3,
+    "pdf_id": 1,
+    "fp": "3f1f8d17fd1a9da6",
+    "qnum": 3,
+    "last_qnum": null,
+    "favorite": 0,
+    "difficult": 0,
+    "marked": 1,
+    "note": "with picture?",
+    "times_wrong": 0,
+    "times_correct": 0,
+    "times_skipped": 1,
+    "in_mistakes": 0,
+    "in_skipped": 1,
+    "last_result": "skipped",
+    "last_seen": "2026-12-01T09:00:00",
+    "last_wrong": null,
+    "stale": 0,
+    "updated_at": "2026-12-01T09:00:00"
+   },
+   {
+    "id": 4,
+    "pdf_id": 1,
+    "fp": "60174d0b43a517c9",
+    "qnum": 4,
+    "last_qnum": null,
+    "favorite": 0,
+    "difficult": 0,
+    "marked": 1,
+    "note": "",
+    "times_wrong": 0,
+    "times_correct": 1,
+    "times_skipped": 0,
+    "in_mistakes": 0,
+    "in_skipped": 0,
+    "last_result": "correct",
+    "last_seen": "2026-12-01T09:00:00",
+    "last_wrong": null,
+    "stale": 0,
+    "updated_at": "2026-12-01T09:00:00"
+   },
+   {
+    "id": 5,
+    "pdf_id": 1,
+    "fp": "c5ce26744413b7a4",
+    "qnum": 5,
+    "last_qnum": null,
+    "favorite": 0,
+    "difficult": 0,
+    "marked": 0,
+    "note": "",
+    "times_wrong": 1,
+    "times_correct": 0,
+    "times_skipped": 0,
+    "in_mistakes": 1,
+    "in_skipped": 0,
+    "last_result": "wrong",
+    "last_seen": "2026-12-01T09:00:00",
+    "last_wrong": "2026-12-01T09:00:00",
+    "stale": 0,
+    "updated_at": "2026-12-01T09:00:00"
+   },
+   {
+    "id": 11,
+    "pdf_id": 1,
+    "fp": "deadbeefdeadbeef",
+    "qnum": null,
+    "last_qnum": 99,
+    "favorite": 0,
+    "difficult": 0,
+    "marked": 0,
+    "note": "old question",
+    "times_wrong": 0,
+    "times_correct": 0,
+    "times_skipped": 0,
+    "in_mistakes": 0,
+    "in_skipped": 0,
+    "last_result": null,
+    "last_seen": null,
+    "last_wrong": null,
+    "stale": 1,
+    "updated_at": "2026-12-01T09:00:00"
+   }
+  ],
+  "exams": [
+   {
+    "id": 1,
+    "pdf_id": 1,
+    "pdf_name": "Algebra",
+    "mode": "timed",
+    "kind": "exam",
+    "source": "pool",
+    "started_at": "2026-12-20T18:00:00",
+    "finished_at": "2026-12-20T18:12:34",
+    "n_questions": 10,
+    "correct": 7,
+    "wrong": 2,
+    "unanswered": 1,
+    "score": 70.0,
+    "duration": 754.4,
+    "config": "{\"pdf_id\": 1, \"mode\": \"timed\", \"count\": 10, \"shuffle_options\": false, \"time_limit_min\": 20, \"lives\": 1, \"revision\": false, \"source\": \"pool\", \"source_label\": \"\"}"
+   },
+   {
+    "id": 2,
+    "pdf_id": 1,
+    "pdf_name": "Algebra",
+    "mode": "practice",
+    "kind": "revision",
+    "source": "mistakes",
+    "started_at": "2026-12-23T10:00:00",
+    "finished_at": "2026-12-23T10:02:03",
+    "n_questions": 6,
+    "correct": 5,
+    "wrong": 1,
+    "unanswered": 0,
+    "score": 83.33,
+    "duration": 123.4,
+    "config": "{\"pdf_id\": 1, \"mode\": \"practice\", \"count\": 6, \"shuffle_options\": true, \"time_limit_min\": null, \"lives\": 1, \"revision\": true, \"source\": \"mistakes\", \"source_label\": \"Active mistakes\"}"
+   },
+   {
+    "id": 3,
+    "pdf_id": 3,
+    "pdf_name": "Geometry notes",
+    "mode": "sequential",
+    "kind": "exam",
+    "source": "pool",
+    "started_at": "2026-11-20T09:00:00",
+    "finished_at": "2026-11-20T09:05:00",
+    "n_questions": 8,
+    "correct": 4,
+    "wrong": 3,
+    "unanswered": 1,
+    "score": 50.0,
+    "duration": 300.0,
+    "config": "{\"pdf_id\": 3, \"mode\": \"sequential\", \"count\": 8}"
+   },
+   {
+    "id": 4,
+    "pdf_id": 2,
+    "pdf_name": "Old Physics",
+    "mode": "standard",
+    "kind": "exam",
+    "source": "pool",
+    "started_at": "2026-12-24T11:00:00",
+    "finished_at": "2026-12-24T11:10:00",
+    "n_questions": 4,
+    "correct": 2,
+    "wrong": 2,
+    "unanswered": 0,
+    "score": 50.0,
+    "duration": 600.0,
+    "config": "{\"pdf_id\": 2, \"mode\": \"standard\", \"count\": 4}"
+   }
+  ],
+  "exam_answers": [
+   {
+    "exam_id": 1,
+    "pos": 0,
+    "qnum": 1,
+    "fp": "df5b4617c978bb7c",
+    "chosen": 0,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 1,
+    "pos": 1,
+    "qnum": 2,
+    "fp": "a72f1d14ba48afe3",
+    "chosen": 1,
+    "correct": 1,
+    "flagged": 1,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 1,
+    "pos": 2,
+    "qnum": 3,
+    "fp": "3f1f8d17fd1a9da6",
+    "chosen": 2,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 1,
+    "pos": 3,
+    "qnum": 4,
+    "fp": "60174d0b43a517c9",
+    "chosen": 3,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 1,
+    "pos": 4,
+    "qnum": 5,
+    "fp": "c5ce26744413b7a4",
+    "chosen": 0,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 1,
+    "pos": 5,
+    "qnum": 6,
+    "fp": "3177a9652990f720",
+    "chosen": 1,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 1,
+    "pos": 6,
+    "qnum": 7,
+    "fp": "8d656a598873abf2",
+    "chosen": 2,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 1,
+    "pos": 7,
+    "qnum": 8,
+    "fp": "6e934a6089c1e2cf",
+    "chosen": 3,
+    "correct": 0,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 1,
+    "pos": 8,
+    "qnum": 9,
+    "fp": "fc2ac9a128f63569",
+    "chosen": 0,
+    "correct": 0,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 1,
+    "pos": 9,
+    "qnum": 10,
+    "fp": "affcb4c136a241a0",
+    "chosen": 1,
+    "correct": 0,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 2,
+    "pos": 0,
+    "qnum": 1,
+    "fp": "df5b4617c978bb7c",
+    "chosen": 1,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[2, 0, 3, 1]"
+   },
+   {
+    "exam_id": 2,
+    "pos": 1,
+    "qnum": 2,
+    "fp": "a72f1d14ba48afe3",
+    "chosen": 2,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[2, 0, 3, 1]"
+   },
+   {
+    "exam_id": 2,
+    "pos": 2,
+    "qnum": 3,
+    "fp": "3f1f8d17fd1a9da6",
+    "chosen": 3,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[2, 0, 3, 1]"
+   },
+   {
+    "exam_id": 2,
+    "pos": 3,
+    "qnum": 4,
+    "fp": "60174d0b43a517c9",
+    "chosen": 0,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[2, 0, 3, 1]"
+   },
+   {
+    "exam_id": 2,
+    "pos": 4,
+    "qnum": 5,
+    "fp": "c5ce26744413b7a4",
+    "chosen": 1,
+    "correct": 0,
+    "flagged": 0,
+    "opt_order": "[2, 0, 3, 1]"
+   },
+   {
+    "exam_id": 2,
+    "pos": 5,
+    "qnum": 6,
+    "fp": "3177a9652990f720",
+    "chosen": 2,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[2, 0, 3, 1]"
+   },
+   {
+    "exam_id": 3,
+    "pos": 0,
+    "qnum": 1,
+    "fp": "c000000000000000",
+    "chosen": null,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 3,
+    "pos": 1,
+    "qnum": 2,
+    "fp": "c000000000000001",
+    "chosen": null,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 3,
+    "pos": 2,
+    "qnum": 3,
+    "fp": "c000000000000002",
+    "chosen": null,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 3,
+    "pos": 3,
+    "qnum": 4,
+    "fp": "c000000000000003",
+    "chosen": null,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 3,
+    "pos": 4,
+    "qnum": 5,
+    "fp": "c000000000000004",
+    "chosen": null,
+    "correct": 0,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 3,
+    "pos": 5,
+    "qnum": 6,
+    "fp": "c000000000000005",
+    "chosen": null,
+    "correct": 0,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 3,
+    "pos": 6,
+    "qnum": 7,
+    "fp": "c000000000000006",
+    "chosen": null,
+    "correct": 0,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 3,
+    "pos": 7,
+    "qnum": 8,
+    "fp": "c000000000000007",
+    "chosen": null,
+    "correct": 0,
+    "flagged": 0,
+    "opt_order": "[0, 1, 2, 3]"
+   },
+   {
+    "exam_id": 4,
+    "pos": 0,
+    "qnum": 1,
+    "fp": "b000000000000000",
+    "chosen": 0,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[1, 0, 3, 2]"
+   },
+   {
+    "exam_id": 4,
+    "pos": 1,
+    "qnum": 2,
+    "fp": "b000000000000001",
+    "chosen": 1,
+    "correct": 0,
+    "flagged": 0,
+    "opt_order": "[1, 0, 3, 2]"
+   },
+   {
+    "exam_id": 4,
+    "pos": 2,
+    "qnum": 3,
+    "fp": "b000000000000002",
+    "chosen": 0,
+    "correct": 1,
+    "flagged": 0,
+    "opt_order": "[1, 0, 3, 2]"
+   },
+   {
+    "exam_id": 4,
+    "pos": 3,
+    "qnum": 4,
+    "fp": "b000000000000003",
+    "chosen": 1,
+    "correct": 0,
+    "flagged": 1,
+    "opt_order": "[1, 0, 3, 2]"
+   }
+  ],
+  "session_state": [
+   {
+    "id": 1,
+    "data": "{\"pdf_id\": 1, \"config\": {\"pdf_id\": 1, \"mode\": \"standard\", \"pool\": [1, 2, 3], \"count\": 3, \"shuffle_options\": false, \"time_limit_min\": null, \"lives\": 1, \"revision\": false, \"source\": \"pool\", \"source_label\": \"\"}, \"ids\": [1, 2, 3], \"order\": [[0, 1, 2, 3], [0, 1, 2, 3], [0, 1, 2, 3]], \"ans\": [1, null, 0], \"flags\": [0], \"remaining\": [], \"elapsed\": 42.5, \"started_at\": \"2026-12-23T21:58:00\", \"cur\": 2}",
+    "updated_at": "2026-12-23T22:00:00"
+   }
+  ]
+ }
+}

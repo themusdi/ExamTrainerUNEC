@@ -1,0 +1,30 @@
+.venv/
+build/
+dist/
+__pycache__/
+*.pyc
+*.pyo
+*.spec
+data/
+portable.flag
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pfx
+key.properties
+
+# Flutter
+flutter/.dart_tool/
+flutter/build/
+flutter/test/pdf_large/
+flutter/.flutter-plugins-dependencies
+
+# Local release and verification artifacts (published as release assets, not committed)
+/RC1_ANDROID_QA/
+/rc1_linux_gui_home.png
+
+# Private real exam corpus and derived reference data (not redistributed)
+/example/UNEC__1766473181.pdf
+/flutter/test/real_pdf/

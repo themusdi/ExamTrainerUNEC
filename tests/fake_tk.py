@@ -14,6 +14,7 @@ CALLS = []                  # (function, title) of every messagebox call
 ANSWERS = {}                # messagebox function name -> value to return
 NEXT_PATHS = []             # values returned by filedialog functions
 NEXT_STRINGS = []           # values returned by simpledialog.askstring
+STYLES = []                 # every ttk.Style created (records configure / map calls)
 
 
 class TclError(Exception):
@@ -403,9 +404,20 @@ def install():
     class Style(Misc):
         def __init__(self, master=None):
             Misc.__init__(self, None)
+            self.config_ = {}
+            self.map_ = {}
+            STYLES.append(self)
 
-        def lookup(self, *a):
-            return ''
+        def configure(self, style=None, **kw):
+            self.config_.setdefault(style, {}).update(kw)
+
+        def map(self, style=None, **kw):
+            self.map_.setdefault(style, {}).update(kw)
+
+        def lookup(self, style, opt=None, default=None):
+            if opt is None:
+                return self.config_.get(style, {})
+            return self.config_.get(style, {}).get(opt, default)
     ttk.Style = Style
     tkfont.Font, tkfont.nametofont = Font, nametofont
     tk.messagebox, tk.filedialog, tk.simpledialog, tk.ttk, tk.font = messagebox, filedialog, simpledialog, ttk, tkfont
@@ -442,6 +454,7 @@ def pump(until=None, timeout=15.0, rounds=None):
 def reset():
     AFTER.clear()
     CALLS.clear()
+    STYLES.clear()
     ANSWERS.clear()
     NEXT_PATHS.clear()
     NEXT_STRINGS.clear()

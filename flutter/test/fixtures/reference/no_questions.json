@@ -1,0 +1,37 @@
+{
+ "file": "no_questions.pdf",
+ "sha256": "d003b5fbe0be2d61f37e22e8eba03f2498c7e503d30e9fa16a6ed6e82ed9b346",
+ "pages": [
+  {
+   "page": 0,
+   "width": 595,
+   "height": 842,
+   "rotation": 0,
+   "maxx": 296.91797039999994,
+   "lines": [
+    {
+     "text": "This page has text but no numbered questions.",
+     "x0": 12.0,
+     "top": 32.88281280000001,
+     "x1": 296.91797039999994,
+     "bottom": 44.88281280000001
+    }
+   ],
+   "images": []
+  }
+ ],
+ "items": [
+  {
+   "k": "t",
+   "p": 0,
+   "top": 32.88281280000001,
+   "bot": 44.88281280000001,
+   "x0": 12.0,
+   "x1": 296.91797039999994,
+   "text": "This page has text but no numbered questions.",
+   "maxx": 296.91797039999994
+  }
+ ],
+ "questions": [],
+ "fingerprints": []
+}

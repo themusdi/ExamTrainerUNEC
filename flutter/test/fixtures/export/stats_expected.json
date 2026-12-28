@@ -1,0 +1,435 @@
+{
+ "today": "2026-12-24",
+ "overview": {
+  "exams": 4,
+  "questions": 28,
+  "answered": 26,
+  "correct": 18,
+  "wrong": 8,
+  "unanswered": 2,
+  "accuracy": 69.23076923076923,
+  "avg_score": 63.332499999999996,
+  "best": 83.33,
+  "time": 1777.8
+ },
+ "last7": {
+  "exams": 3,
+  "questions": 20,
+  "answered": 19,
+  "correct": 14,
+  "wrong": 5,
+  "unanswered": 1,
+  "accuracy": 73.68421052631578,
+  "avg_score": 67.77666666666666,
+  "best": 83.33,
+  "time": 1477.8
+ },
+ "last30": {
+  "exams": 3,
+  "questions": 20,
+  "answered": 19,
+  "correct": 14,
+  "wrong": 5,
+  "unanswered": 1,
+  "accuracy": 73.68421052631578,
+  "avg_score": 67.77666666666666,
+  "best": 83.33,
+  "time": 1477.8
+ },
+ "per_pdf": [
+  {
+   "exams": 2,
+   "questions": 16,
+   "answered": 15,
+   "correct": 12,
+   "wrong": 3,
+   "unanswered": 1,
+   "accuracy": 80.0,
+   "avg_score": 76.66499999999999,
+   "best": 83.33,
+   "time": 877.8,
+   "pdf_id": 1,
+   "name": "Algebra"
+  },
+  {
+   "exams": 1,
+   "questions": 8,
+   "answered": 7,
+   "correct": 4,
+   "wrong": 3,
+   "unanswered": 1,
+   "accuracy": 57.14285714285714,
+   "avg_score": 50.0,
+   "best": 50.0,
+   "time": 300.0,
+   "pdf_id": 3,
+   "name": "Geometry notes"
+  },
+  {
+   "exams": 1,
+   "questions": 4,
+   "answered": 4,
+   "correct": 2,
+   "wrong": 2,
+   "unanswered": 0,
+   "accuracy": 50.0,
+   "avg_score": 50.0,
+   "best": 50.0,
+   "time": 600.0,
+   "pdf_id": 2,
+   "name": "Old Physics (removed)"
+  }
+ ],
+ "daily": [
+  {
+   "date": "2026-11-25",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-11-26",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-11-27",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-11-28",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-11-29",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-11-30",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-01",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-02",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-03",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-04",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-05",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-06",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-07",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-08",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-09",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-10",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-11",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-12",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-13",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-14",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-15",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-16",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-17",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-18",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-19",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-20",
+   "exams": 1,
+   "answered": 9,
+   "correct": 7,
+   "avg_score": 70.0
+  },
+  {
+   "date": "2026-12-21",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-22",
+   "exams": 0,
+   "answered": 0,
+   "correct": 0,
+   "avg_score": null
+  },
+  {
+   "date": "2026-12-23",
+   "exams": 1,
+   "answered": 6,
+   "correct": 5,
+   "avg_score": 83.33
+  },
+  {
+   "date": "2026-12-24",
+   "exams": 1,
+   "answered": 4,
+   "correct": 2,
+   "avg_score": 50.0
+  }
+ ],
+ "recent": [
+  {
+   "id": 3,
+   "pdf_id": 3,
+   "pdf_name": "Geometry notes",
+   "mode": "sequential",
+   "kind": "exam",
+   "source": "pool",
+   "started_at": "2026-11-20T09:00:00",
+   "finished_at": "2026-11-20T09:05:00",
+   "n_questions": 8,
+   "correct": 4,
+   "wrong": 3,
+   "unanswered": 1,
+   "score": 50.0,
+   "duration": 300.0,
+   "config": "{\"pdf_id\": 3, \"mode\": \"sequential\", \"count\": 8}"
+  },
+  {
+   "id": 1,
+   "pdf_id": 1,
+   "pdf_name": "Algebra",
+   "mode": "timed",
+   "kind": "exam",
+   "source": "pool",
+   "started_at": "2026-12-20T18:00:00",
+   "finished_at": "2026-12-20T18:12:34",
+   "n_questions": 10,
+   "correct": 7,
+   "wrong": 2,
+   "unanswered": 1,
+   "score": 70.0,
+   "duration": 754.4,
+   "config": "{\"pdf_id\": 1, \"mode\": \"timed\", \"count\": 10, \"shuffle_options\": false, \"time_limit_min\": 20, \"lives\": 1, \"revision\": false, \"source\": \"pool\", \"source_label\": \"\"}"
+  },
+  {
+   "id": 2,
+   "pdf_id": 1,
+   "pdf_name": "Algebra",
+   "mode": "practice",
+   "kind": "revision",
+   "source": "mistakes",
+   "started_at": "2026-12-23T10:00:00",
+   "finished_at": "2026-12-23T10:02:03",
+   "n_questions": 6,
+   "correct": 5,
+   "wrong": 1,
+   "unanswered": 0,
+   "score": 83.33,
+   "duration": 123.4,
+   "config": "{\"pdf_id\": 1, \"mode\": \"practice\", \"count\": 6, \"shuffle_options\": true, \"time_limit_min\": null, \"lives\": 1, \"revision\": true, \"source\": \"mistakes\", \"source_label\": \"Active mistakes\"}"
+  },
+  {
+   "id": 4,
+   "pdf_id": 2,
+   "pdf_name": "Old Physics",
+   "mode": "standard",
+   "kind": "exam",
+   "source": "pool",
+   "started_at": "2026-12-24T11:00:00",
+   "finished_at": "2026-12-24T11:10:00",
+   "n_questions": 4,
+   "correct": 2,
+   "wrong": 2,
+   "unanswered": 0,
+   "score": 50.0,
+   "duration": 600.0,
+   "config": "{\"pdf_id\": 2, \"mode\": \"standard\", \"count\": 4}"
+  }
+ ],
+ "history": [
+  {
+   "id": 4,
+   "pdf_id": 2,
+   "pdf_name": "Old Physics",
+   "mode": "standard",
+   "kind": "exam",
+   "source": "pool",
+   "started_at": "2026-12-24T11:00:00",
+   "finished_at": "2026-12-24T11:10:00",
+   "n_questions": 4,
+   "correct": 2,
+   "wrong": 2,
+   "unanswered": 0,
+   "score": 50.0,
+   "duration": 600.0,
+   "config": "{\"pdf_id\": 2, \"mode\": \"standard\", \"count\": 4}"
+  },
+  {
+   "id": 2,
+   "pdf_id": 1,
+   "pdf_name": "Algebra",
+   "mode": "practice",
+   "kind": "revision",
+   "source": "mistakes",
+   "started_at": "2026-12-23T10:00:00",
+   "finished_at": "2026-12-23T10:02:03",
+   "n_questions": 6,
+   "correct": 5,
+   "wrong": 1,
+   "unanswered": 0,
+   "score": 83.33,
+   "duration": 123.4,
+   "config": "{\"pdf_id\": 1, \"mode\": \"practice\", \"count\": 6, \"shuffle_options\": true, \"time_limit_min\": null, \"lives\": 1, \"revision\": true, \"source\": \"mistakes\", \"source_label\": \"Active mistakes\"}"
+  },
+  {
+   "id": 1,
+   "pdf_id": 1,
+   "pdf_name": "Algebra",
+   "mode": "timed",
+   "kind": "exam",
+   "source": "pool",
+   "started_at": "2026-12-20T18:00:00",
+   "finished_at": "2026-12-20T18:12:34",
+   "n_questions": 10,
+   "correct": 7,
+   "wrong": 2,
+   "unanswered": 1,
+   "score": 70.0,
+   "duration": 754.4,
+   "config": "{\"pdf_id\": 1, \"mode\": \"timed\", \"count\": 10, \"shuffle_options\": false, \"time_limit_min\": 20, \"lives\": 1, \"revision\": false, \"source\": \"pool\", \"source_label\": \"\"}"
+  },
+  {
+   "id": 3,
+   "pdf_id": 3,
+   "pdf_name": "Geometry notes",
+   "mode": "sequential",
+   "kind": "exam",
+   "source": "pool",
+   "started_at": "2026-11-20T09:00:00",
+   "finished_at": "2026-11-20T09:05:00",
+   "n_questions": 8,
+   "correct": 4,
+   "wrong": 3,
+   "unanswered": 1,
+   "score": 50.0,
+   "duration": 300.0,
+   "config": "{\"pdf_id\": 3, \"mode\": \"sequential\", \"count\": 8}"
+  }
+ ]
+}

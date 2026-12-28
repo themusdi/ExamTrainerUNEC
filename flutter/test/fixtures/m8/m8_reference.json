@@ -1,0 +1,329 @@
+{
+ "revision": {
+  "title": "Revision",
+  "sub": "Practise the questions you got wrong, skipped or marked. A correct answer in a revision exam removes a question from the mistake list.",
+  "sources": [
+   "mistakes",
+   "skipped",
+   "marked",
+   "difficult"
+  ],
+  "defaults": [
+   "mistakes",
+   "skipped"
+  ],
+  "revision": true,
+  "empty": [
+   "🎉",
+   "No questions on these lists",
+   "Mistakes and unanswered questions appear here after your exams"
+  ],
+  "labels": {
+   "mistakes": "Active mistakes",
+   "skipped": "Unanswered",
+   "marked": "Marked for review",
+   "difficult": "Difficult"
+  },
+  "rows_most_missed": [
+   {
+    "pdf_name": "Alpha",
+    "qnum": 3,
+    "flags": "★✘",
+    "times_wrong": 4,
+    "times_correct": 1,
+    "note_preview": ""
+   },
+   {
+    "pdf_name": "Alpha",
+    "qnum": 1,
+    "flags": "★✘",
+    "times_wrong": 1,
+    "times_correct": 2,
+    "note_preview": "First note with two lines and a very long tail that gets cut"
+   },
+   {
+    "pdf_name": "Alpha",
+    "qnum": 2,
+    "flags": "🔥⚑?",
+    "times_wrong": 1,
+    "times_correct": 0,
+    "note_preview": ""
+   }
+  ],
+  "rows_plain": [
+   {
+    "pdf_name": "Alpha",
+    "qnum": 1,
+    "flags": "★✘",
+    "times_wrong": 1,
+    "times_correct": 2,
+    "note_preview": "First note with two lines and a very long tail that gets cut"
+   },
+   {
+    "pdf_name": "Alpha",
+    "qnum": 2,
+    "flags": "🔥⚑?",
+    "times_wrong": 1,
+    "times_correct": 0,
+    "note_preview": ""
+   },
+   {
+    "pdf_name": "Alpha",
+    "qnum": 3,
+    "flags": "★✘",
+    "times_wrong": 4,
+    "times_correct": 1,
+    "note_preview": ""
+   }
+  ],
+  "rows_all_pdfs": [
+   {
+    "pdf_name": "Alpha",
+    "qnum": 1,
+    "flags": "★✘",
+    "times_wrong": 1,
+    "times_correct": 2,
+    "note_preview": "First note with two lines and a very long tail that gets cut"
+   },
+   {
+    "pdf_name": "Alpha",
+    "qnum": 2,
+    "flags": "🔥⚑?",
+    "times_wrong": 1,
+    "times_correct": 0,
+    "note_preview": ""
+   },
+   {
+    "pdf_name": "Alpha",
+    "qnum": 3,
+    "flags": "★✘",
+    "times_wrong": 4,
+    "times_correct": 1,
+    "note_preview": ""
+   }
+  ],
+  "clear_button": "Remove selected from mistake lists",
+  "clear_confirm": "Take 2 question(s) off the mistake and unanswered lists?\nTheir statistics stay.",
+  "select_first": "Select one or more questions first.",
+  "choose_pdf": "Please choose one PDF first - an exam uses the questions of a single PDF."
+ },
+ "bookmarks": {
+  "title": "Bookmarks & notes",
+  "sub": "Favourite and difficult questions and your personal notes. Create an exam from them with one click.",
+  "sources": [
+   "favorite",
+   "difficult",
+   "notes"
+  ],
+  "defaults": [
+   "favorite",
+   "difficult",
+   "notes"
+  ],
+  "revision": false,
+  "empty": [
+   "⭐",
+   "No bookmarks yet",
+   "Use ★, 🔥 and 📝 during an exam or in the results"
+  ],
+  "labels": {
+   "favorite": "Favourites",
+   "difficult": "Difficult",
+   "notes": "With notes"
+  },
+  "rows_alpha": [
+   {
+    "pdf_name": "Alpha",
+    "qnum": 1,
+    "flags": "★✘",
+    "times_wrong": 1,
+    "times_correct": 2,
+    "note_preview": "First note with two lines and a very long tail that gets cut"
+   },
+   {
+    "pdf_name": "Alpha",
+    "qnum": 2,
+    "flags": "🔥⚑?",
+    "times_wrong": 1,
+    "times_correct": 0,
+    "note_preview": ""
+   },
+   {
+    "pdf_name": "Alpha",
+    "qnum": 3,
+    "flags": "★✘",
+    "times_wrong": 4,
+    "times_correct": 1,
+    "note_preview": ""
+   }
+  ],
+  "rows_all_pdfs": [
+   {
+    "pdf_name": "Alpha",
+    "qnum": 1,
+    "flags": "★✘",
+    "times_wrong": 1,
+    "times_correct": 2,
+    "note_preview": "First note with two lines and a very long tail that gets cut"
+   },
+   {
+    "pdf_name": "Alpha",
+    "qnum": 2,
+    "flags": "🔥⚑?",
+    "times_wrong": 1,
+    "times_correct": 0,
+    "note_preview": ""
+   },
+   {
+    "pdf_name": "Alpha",
+    "qnum": 3,
+    "flags": "★✘",
+    "times_wrong": 4,
+    "times_correct": 1,
+    "note_preview": ""
+   },
+   {
+    "pdf_name": "Beta",
+    "qnum": 9,
+    "flags": "★",
+    "times_wrong": 0,
+    "times_correct": 0,
+    "note_preview": "beta note"
+   }
+  ],
+  "unbookmark_button": "Remove bookmarks of selected",
+  "unbookmark_confirm": "Remove the favourite / difficult flags of 2 question(s)?\nNotes are kept."
+ },
+ "pdf_texts": {
+  "Alpha": "Alpha   (8 flagged)",
+  "Beta": "Beta   (2 flagged)"
+ },
+ "counts_by_pdf": {
+  "Alpha": {
+   "mistakes": 2,
+   "skipped": 1,
+   "marked": 1,
+   "difficult": 1
+  },
+  "Beta": {
+   "mistakes": 0,
+   "skipped": 0,
+   "marked": 0,
+   "difficult": 0
+  }
+ },
+ "library": {
+  "title": "PDF Library",
+  "subtitle": "Your question files. Removing a PDF here never deletes the file itself.",
+  "all_categories": "All categories",
+  "uncategorised": "Uncategorised",
+  "empty_title": "Your library is empty",
+  "empty_message": "Add one or more PDF files with exam questions.",
+  "empty_add": "＋  Add PDF(s)…",
+  "nothing_title": "Nothing matches",
+  "nothing_message": "Try another category or search text.",
+  "recent_title": "Recently opened",
+  "status": {
+   "ok": "✔ file OK",
+   "missing": "✘ file not found",
+   "modified": "⚠ changed on disk - re-checked when opened"
+  },
+  "size_cases": {
+   "0": "1 KB",
+   "500": "1 KB",
+   "1024": "1 KB",
+   "2047": "1 KB",
+   "2048": "2 KB",
+   "1572864": "1.5 MB"
+  },
+  "remove_title": "Remove from library",
+  "remove_message": "Remove \"Alpha\" from the library?\n\nThe PDF file is NOT deleted. Your history, notes and statistics are kept and come back if you add the file again.",
+  "reread_done": "Done - 40 questions found.",
+  "locate_found": "The file was found again.",
+  "export_write": "The file could not be written:\n",
+  "exported_questions": "Exported 40 questions to bank.json",
+  "list_rows": [
+   {
+    "name": "Alpha",
+    "category": null,
+    "q_count": 40,
+    "size_text": "1.5 MB"
+   },
+   {
+    "name": "Beta",
+    "category": "Maths",
+    "q_count": 12,
+    "size_text": "2 KB"
+   }
+  ]
+ },
+ "history": {
+  "title": "Exam history",
+  "sub": "Every finished exam. Open one to review your answers.",
+  "empty_title": "No exams yet",
+  "empty_message": "Finished exams are saved here automatically.",
+  "empty_action": "Start an exam",
+  "headers": [
+   "Date",
+   "PDF",
+   "Mode",
+   "Questions",
+   "Correct",
+   "Wrong",
+   "Unanswered",
+   "Score",
+   "Time"
+  ],
+  "rows": [
+   [
+    "2026-12-24 10:02",
+    "Alpha",
+    "Standard",
+    10,
+    8,
+    1,
+    1,
+    "80%",
+    "02:05"
+   ],
+   [
+    "2026-12-23 09:04",
+    "Beta",
+    "Survival ↻",
+    4,
+    3,
+    1,
+    0,
+    "75%",
+    "04:30"
+   ]
+  ],
+  "rows_alpha_only": [
+   [
+    "2026-12-24 10:02",
+    "Alpha",
+    "Standard",
+    10,
+    8,
+    1,
+    1,
+    "80%",
+    "02:05"
+   ]
+  ],
+  "pdf_names_including_removed": [
+   "Alpha",
+   "Beta",
+   "Gamma"
+  ],
+  "select_first": "Select an exam first.",
+  "pdf_gone": "The PDF of this exam is not in the library any more, so its questions cannot be shown. Add the file again to review it.",
+  "questions_gone": "None of the questions of this exam exist in the PDF any more.",
+  "delete_title": "Delete exam",
+  "delete_message": "Delete this exam from the history?\n\nStatistics are calculated from the history, so they will change. Mistake lists and notes are not affected.",
+  "export_title": "Export exam history",
+  "export_type": "CSV (Excel)",
+  "exported": "Exported 2 exams to history.csv",
+  "csv": "Date,PDF,Mode,Kind,Questions,Correct,Wrong,Unanswered,Score %,Time (seconds),Time\r\n2026-12-24 10:02:05,Alpha,Standard,exam,10,8,1,1,80.0,125,02:05\r\n2026-12-23 09:04:30,Beta,Survival,revision,4,3,1,0,75.4,270,04:30\r\n"
+ }
+}

@@ -16,7 +16,8 @@ def data_dir():
 
     1. $EXAM_TRAINER_DATA, if set
     2. ./data next to the program, if a file called 'portable.flag' sits next to it
-    3. %APPDATA%/ExamTrainer on Windows, ~/.local/share/ExamTrainer elsewhere
+    3. %APPDATA%/ExamTrainer on Windows, ~/Library/Application Support/ExamTrainer on macOS,
+       $XDG_DATA_HOME/ExamTrainer (or ~/.local/share/ExamTrainer) on Linux
     """
     env = os.environ.get('EXAM_TRAINER_DATA')
     if env:
@@ -25,8 +26,14 @@ def data_dir():
         p = ROOT / 'data'
     elif sys.platform == 'win32':
         p = Path(os.environ.get('APPDATA') or Path.home()) / 'ExamTrainer'
+    elif sys.platform == 'darwin':
+        p = Path.home() / 'Library' / 'Application Support' / 'ExamTrainer'
+        old = Path.home() / '.local' / 'share' / 'ExamTrainer'
+        if old.exists() and not p.exists():          # keep data created by earlier versions
+            p = old
     else:
-        p = Path.home() / '.local' / 'share' / 'ExamTrainer'
+        base = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
+        p = base / 'ExamTrainer'
     p.mkdir(parents=True, exist_ok=True)
     return p
 

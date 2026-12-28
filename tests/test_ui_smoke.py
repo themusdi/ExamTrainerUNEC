@@ -349,6 +349,77 @@ class TestUI(unittest.TestCase):
         app._after_resize()
         app.screen.on_resize(800)
 
+    def test_11_interrupted_snapshot_is_never_overwritten_silently(self):
+        app = self.app
+        app.settings.set('autosave_sessions', True)
+        ex = self.start('sequential', '4')
+        ex.pick(0)
+        app.navigate('home')                         # pause -> snapshot saved
+        saved = app.db.load_state()
+        self.assertIsNotNone(saved)
+        # Cancel: keep the snapshot and do not start a new exam
+        app.navigate('setup')
+        self.pump(lambda: app.screen.bank is not None)
+        sc = app.screen
+        sc.select_mode('standard')
+        sc.v_count.set('3')
+        fake_tk.ANSWERS['askyesnocancel'] = None
+        sc.start()
+        self.assertEqual(app.screen_name, 'setup')
+        self.assertEqual(app.db.load_state(), saved)
+        # Yes: resume the saved exam; the snapshot is not replaced by the new setup
+        fake_tk.ANSWERS['askyesnocancel'] = True
+        sc.start()
+        self.pump(lambda: app.screen_name == 'exam', 5)
+        self.assertEqual(app.screen_name, 'exam')
+        self.assertEqual(app.session.ids, ex.s.ids)
+        self.assertEqual(app.session.ans[0], 0)
+        fake_tk.ANSWERS.clear()
+        # Pause again, turn autosave off, start a new exam and choose No (discard):
+        # the old snapshot must be cleared, not left behind for a later resume or wipe.
+        app.navigate('home')
+        self.assertIsNotNone(app.db.load_state())
+        app.settings.set('autosave_sessions', False)
+        app.navigate('setup')
+        self.pump(lambda: app.screen.bank is not None)
+        sc = app.screen
+        sc.select_mode('standard')
+        sc.v_count.set('3')
+        fake_tk.ANSWERS['askyesnocancel'] = False
+        sc.start()
+        self.assertEqual(app.screen_name, 'exam')
+        self.assertIsNone(app.db.load_state())
+        fake_tk.ANSWERS.clear()
+        app.settings.set('autosave_sessions', True)
+        app.screen.try_finish()
+        self.assertEqual(app.screen_name, 'results')
+
+    def test_12_focus_indicator_is_visible(self):
+        from ui import theme
+        for name in ('light', 'dark'):
+            self.app.apply_theme(name)
+            st = fake_tk.STYLES[-1]
+            focus = st.config_['.']['focuscolor']
+            self.assertEqual(focus, theme.P['accent'])
+            self.assertNotEqual(focus, theme.P['bg'])
+        self.app.apply_theme('light')
+
+    def test_13_setup_can_browse_for_a_pdf_on_first_run(self):
+        tmp = Path(tempfile.mkdtemp())
+        app = App(base_dir=tmp / 'data')
+        try:
+            app.navigate('setup')
+            self.assertFalse(hasattr(app.screen, 'cb'))        # empty library: only the Browse button
+            fake_tk.NEXT_PATHS.append((str(self.pdf),))
+            app.screen.browse()
+            self.pump(lambda: hasattr(app.screen, 'cb') and app.screen.bank is not None, 20)
+            pdfs = app.db.list_pdfs()
+            self.assertEqual(len(pdfs), 1)
+            self.assertEqual(app.screen.selected_pdf()['id'], pdfs[0]['id'])
+            self.assertEqual(app.screen.bank.pdf_id, pdfs[0]['id'])
+        finally:
+            app.on_close()
+
 
 if __name__ == '__main__':
     unittest.main()

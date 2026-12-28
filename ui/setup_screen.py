@@ -1,6 +1,6 @@
 """New exam: choose a PDF, a mode and configure it.  Also receives presets from Revision / Bookmarks."""
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
 from exam_engine import MODES, MODE_ORDER, ExamConfig, build_pool
 from ui import widgets
@@ -24,7 +24,7 @@ class SetupScreen(Screen):
         widgets.heading(f, 'New exam', 'Choose a PDF, pick a mode and configure it.')
         if not self.pdfs:
             empty_state(f, '📚', 'No PDF in the library yet', 'Add a PDF first - then you can start an exam.',
-                        'Open the PDF Library', lambda: self.app.navigate('library', add=True))
+                        'Browse for a PDF…', self.browse)
             return
         # variables survive mode switches
         self.v_mode = tk.StringVar(value=self.kw.get('mode') or st.get('default_mode'))
@@ -40,9 +40,12 @@ class SetupScreen(Screen):
         self.step(c, '1', 'PDF')
         want = self.kw.get('pdf_id') or st.get('last_pdf_id')
         idx = next((i for i, p in enumerate(self.pdfs) if p['id'] == want), 0)
-        self.cb = ttk.Combobox(c, state='readonly', values=[self._pdf_text(p) for p in self.pdfs])
+        r = tk.Frame(c, bg=P['card'])
+        r.pack(fill='x')
+        self.cb = ttk.Combobox(r, state='readonly', values=[self._pdf_text(p) for p in self.pdfs])
         self.cb.current(idx)
-        self.cb.pack(fill='x')
+        self.cb.pack(side='left', fill='x', expand=True)
+        ttk.Button(r, text='Browse…', command=self.browse).pack(side='left', padx=(8, 0))
         self.cb.bind('<<ComboboxSelected>>', lambda e: self.load_selected())
         self.lbl_load = label(c, '', fg=P['muted'], bg=P['card'])
         self.lbl_load.pack(anchor='w', pady=(6, 0))
@@ -58,6 +61,30 @@ class SetupScreen(Screen):
 
         self.cfg_outer = tk.Frame(f, bg=P['bg'])
         self.cfg_outer.pack(fill='x')
+        self.load_selected()
+
+    def browse(self):
+        """Pick a PDF from anywhere; it is imported into the library and selected here."""
+        paths = filedialog.askopenfilenames(title='Choose PDF file(s) with questions',
+                                            filetypes=[('PDF files', '*.pdf'), ('All files', '*.*')])
+        if not paths:
+            return
+        self.app.import_pdfs(list(paths), on_done=self._on_added)
+
+    def _on_added(self, pdf_id=None):
+        if not self.winfo_exists():
+            return
+        self.pdfs = self.db.list_pdfs()
+        if not self.pdfs:
+            return
+        if not hasattr(self, 'cb'):
+            if pdf_id:
+                self.kw['pdf_id'] = pdf_id
+            self.rebuild()
+            return
+        self.cb['values'] = [self._pdf_text(p) for p in self.pdfs]
+        idx = next((i for i, p in enumerate(self.pdfs) if p['id'] == pdf_id), 0)
+        self.cb.current(idx)
         self.load_selected()
 
     @staticmethod

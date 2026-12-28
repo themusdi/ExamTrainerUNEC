@@ -1,0 +1,68 @@
+name: exam_trainer
+description: "Exam Trainer - practise multiple-choice exams from your own PDF files."
+publish_to: 'none'
+
+# Version of the Flutter rewrite. The Python app is 2.0.0; the rewrite keeps the same
+# feature set before its own version is bumped.
+version: 2.0.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  cupertino_icons: ^1.0.8
+  drift: ^2.36.0
+  sqlite3: ^3.9.4
+  path_provider: ^2.1.7
+  path: ^1.9.1
+  crypto: ^3.0.8
+  pdfium_dart: ^0.4.5
+  ffi: ^2.2.0
+  pdfium_flutter: ^0.4.4
+  pdf: ^3.14.0
+  file_selector: ^1.1.0
+  window_manager: 0.5.1
+  screen_retriever: ^0.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.36.0
+  build_runner: ^2.17.2
+  test: ^1.32.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/fonts/OFL.txt
+    - assets/fonts/OFL-NotoSymbols.txt
+    - assets/fonts/OFL-NotoEmoji.txt
+    - assets/fonts/OFL-NotoSansMath.txt
+    - assets/licenses/pdfium/
+
+  fonts:
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+    - family: NotoSansSymbols
+      fonts:
+        - asset: assets/fonts/NotoSansSymbols-Regular.ttf
+    - family: NotoSansSymbols2
+      fonts:
+        - asset: assets/fonts/NotoSansSymbols2-Regular.ttf
+    - family: NotoEmoji
+      fonts:
+        - asset: assets/fonts/NotoEmoji-Regular.ttf
+    - family: NotoSansMath
+      fonts:
+        - asset: assets/fonts/NotoSansMath-Regular.ttf

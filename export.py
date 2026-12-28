@@ -18,11 +18,17 @@ LETTERS = 'ABCDEFGH'
 # ----------------------------------------------------------------------------- fonts
 _FONT_CANDIDATES = {
     False: ['segoeui.ttf', 'arial.ttf', 'Arial.ttf', 'DejaVuSans.ttf', 'LiberationSans-Regular.ttf',
-            'FreeSans.ttf', '/System/Library/Fonts/Supplemental/Arial.ttf',
-            '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'],
+            'FreeSans.ttf', 'NotoSans-Regular.ttf',
+            '/System/Library/Fonts/Supplemental/Arial.ttf', '/System/Library/Fonts/Helvetica.ttc',
+            '/Library/Fonts/Arial.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+            '/usr/share/fonts/TTF/DejaVuSans.ttf',
+            '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'],
     True: ['segoeuib.ttf', 'arialbd.ttf', 'Arial Bold.ttf', 'DejaVuSans-Bold.ttf', 'LiberationSans-Bold.ttf',
-           'FreeSansBold.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
-           '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'],
+           'FreeSansBold.ttf', 'NotoSans-Bold.ttf',
+           '/System/Library/Fonts/Supplemental/Arial Bold.ttf', '/Library/Fonts/Arial Bold.ttf',
+           '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+           '/usr/share/fonts/TTF/DejaVuSans-Bold.ttf',
+           '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'],
 }
 _font_cache = {}
 
