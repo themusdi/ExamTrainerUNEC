@@ -121,7 +121,8 @@ def verify_apple(root: Path, platform: str) -> None:
         fail(f"missing bundled pdfrx_pdfium_gate library under {root}")
     print("OK pdfium gate:", gate[0])
     check_notice_dir(find_named(root, "pdfium", want_dir=True))
-    for name in ("Flutter.framework", "App.framework"):
+    flutter_framework = "FlutterMacOS.framework" if platform == "macos" else "Flutter.framework"
+    for name in (flutter_framework, "App.framework"):
         if not (frameworks / name).exists():
             fail(f"missing {frameworks / name}")
 

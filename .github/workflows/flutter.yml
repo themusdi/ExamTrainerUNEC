@@ -242,8 +242,9 @@ jobs:
           ## What is included
 
           - `exam-trainer-linux-x64-2.0.0-rc1.tar.gz` - Linux x64 desktop release bundle, built by
-            GitHub Actions. Extract it, keep the             `lib/` and `data/` folders next to `exam_trainer`, run `chmod +x exam_trainer` if
-            needed, then run `./exam_trainer`. It is unsigned and needs a GTK 3/X11 desktop with
+            GitHub Actions. Extract it, keep the `lib/` and `data/` folders next to
+            `exam_trainer`, run `chmod +x exam_trainer` if needed, then run `./exam_trainer`.
+            It is unsigned and needs a GTK 3/X11 desktop with
             glibc 2.34 or newer.
           - `exam-trainer-android-2.0.0-rc1.apk` - Android release APK, built by GitHub Actions.
             Install it on a test device with `adb install -r exam-trainer-android-2.0.0-rc1.apk`
