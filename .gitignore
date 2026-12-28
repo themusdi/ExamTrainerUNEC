@@ -1,12 +1,12 @@
-.venv/
-build/
-dist/
+/.venv/
+/build/
+/dist/
 __pycache__/
 *.pyc
 *.pyo
 *.spec
-data/
-portable.flag
+/data/
+/portable.flag
 .env
 .env.*
 *.jks
