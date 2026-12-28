@@ -101,9 +101,12 @@ def verify_windows(root: Path) -> None:
 def verify_apple(root: Path, platform: str) -> None:
     if root.suffix != ".app" or not root.is_dir():
         fail(f"{platform} .app bundle not found: {root}")
-    if not (root / "Info.plist").is_file():
-        fail(f"missing {root / 'Info.plist'}")
-    frameworks = root / "Frameworks"
+    # macOS bundles keep Info.plist and Frameworks under Contents/; iOS bundles
+    # keep them at the .app root.
+    contents = root / "Contents" if (root / "Contents").is_dir() else root
+    if not (contents / "Info.plist").is_file():
+        fail(f"missing {contents / 'Info.plist'}")
+    frameworks = contents / "Frameworks"
     if not frameworks.is_dir():
         fail(f"missing Frameworks directory: {frameworks}")
     if not (frameworks / "PDFium.framework").exists() and not find_named(frameworks, "pdfium"):
@@ -118,10 +121,9 @@ def verify_apple(root: Path, platform: str) -> None:
         fail(f"missing bundled pdfrx_pdfium_gate library under {root}")
     print("OK pdfium gate:", gate[0])
     check_notice_dir(find_named(root, "pdfium", want_dir=True))
-    app_frameworks = root / "Frameworks"
     for name in ("Flutter.framework", "App.framework"):
-        if not (app_frameworks / name).exists():
-            fail(f"missing {app_frameworks / name}")
+        if not (frameworks / name).exists():
+            fail(f"missing {frameworks / name}")
 
 
 def verify_android(apk: Path) -> None:

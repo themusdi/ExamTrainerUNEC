@@ -189,7 +189,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: exam-trainer-${{ matrix.name }}
-          path: ${{ matrix.artifact_path }}
+          # `uses` steps do not inherit defaults.run.working-directory, so
+          # resolve artifact paths relative to the repository root.
+          path: flutter/${{ matrix.artifact_path }}
           if-no-files-found: error
           retention-days: 14
 

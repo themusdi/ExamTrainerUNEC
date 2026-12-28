@@ -1,0 +1,5 @@
+# Keep bundled upstream licence texts byte-identical on every platform.
+# Windows checkouts use core.autocrlf=true by default; line-ending conversion
+# would break the manifest SHA-256 checks in verify_pdfium_notices.py.
+flutter/third_party/pdfium/** -text
+flutter/assets/licenses/pdfium/** -text
