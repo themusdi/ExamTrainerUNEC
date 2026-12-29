@@ -107,7 +107,8 @@ Package: `exam-trainer-3.0.0-rc1-macos.dmg`
 **Signing notice:** this testing DMG and app are unsigned/not notarized. Gatekeeper may block
 first launch or show a warning. Do not bypass security prompts unless you trust the source and
 understand the risk. Public distribution without warnings requires an Apple Developer ID
-certificate, code signing and notarization; see [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+certificate, code signing and notarization; see
+[DEVELOPMENT.md](DEVELOPMENT.md#apple-signing-and-notarization).
 
 To remove the app, drag it to the Trash. Your data in
 `~/Library/Application Support/ExamTrainer` (or the legacy `~/.local/share/ExamTrainer`) is kept.
@@ -140,7 +141,8 @@ Artifact: `exam-trainer-3.0.0-rc1-ios-unsigned.zip`
 This is an **unsigned build artifact only**. It is not installed through the App Store or
 TestFlight and cannot be installed on a normal device. To distribute on iOS, the owner must
 provide an Apple Developer team, signing certificate, provisioning profile, signed archive/IPA
-and App Store Connect metadata. See [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+and App Store Connect metadata. See
+[DEVELOPMENT.md](DEVELOPMENT.md#apple-signing-and-notarization).
 
 ## First launch
 

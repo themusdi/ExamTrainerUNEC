@@ -4,7 +4,7 @@
 # Output: dist/ios/exam-trainer-<release-version>-ios-unsigned.zip
 # The artifact is an unsigned build for inspection/archival only. It is not
 # installable on a device and is not App Store/TestFlight ready. See
-# docs/RELEASE_CHECKLIST.md for Apple signing and export requirements.
+# docs/DEVELOPMENT.md for Apple signing and export requirements.
 set -euo pipefail
 
 VERSION="${1:?usage: package_ios.sh <release-version>}"

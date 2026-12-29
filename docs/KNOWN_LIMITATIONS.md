@@ -48,7 +48,12 @@ verified or complete. Passing CI build checks does not prove runtime or device b
 
 ## Stable `v3.0.0` requirements
 
-Before promoting a stable `v3.0.0` release, complete the owner actions in
-[RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md): production signing for Android, Windows and Apple
-platforms, real-device runtime checks, at least one clean-machine install per platform, wider
-real PDF corpus validation and explicit acceptance of remaining limitations.
+Before promoting a stable `v3.0.0` release, complete these owner actions:
+
+- Production signing for Android, Windows and Apple platforms, including macOS notarization.
+- Real-device checks on Android and iOS, and at least one clean-machine install and manual
+  walkthrough per desktop platform.
+- Windows Visual C++ runtime verification on a clean machine, and bundling the redistributable
+  if it is missing.
+- Wider real UNEC PDF corpus validation and any required legal review.
+- Explicit owner acceptance of the remaining limitations.

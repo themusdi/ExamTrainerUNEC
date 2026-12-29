@@ -3,7 +3,7 @@
 Windows -> dist/ExamTrainer.exe, macOS -> dist/ExamTrainer.app, Linux -> dist/ExamTrainer.
 PyInstaller makes a program for the system it runs on, so build once on each system.
 
-    python build.py     (Windows: build.bat, macOS/Linux: ./build.sh)
+    python build.py     (macOS/Linux: ./build.sh)
 """
 import os
 import subprocess

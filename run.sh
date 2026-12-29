@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start Exam Trainer on macOS and Linux.  (Windows: double-click run.bat)
+# Start Exam Trainer on macOS and Linux.
 set -e
 cd "$(dirname "$0")"
 

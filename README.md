@@ -28,8 +28,8 @@ listed with a `SHA256SUMS.txt` file.
 | iOS (developer artifact) | `exam-trainer-3.0.0-rc1-ios-unsigned.zip` | **Not installable on a device.** It is an unsigned build artifact for inspection and signing preparation. |
 
 Full instructions, checksum checks, update and uninstall details are in
-[docs/INSTALL.md](docs/INSTALL.md). Release signing requirements are in
-[docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
+[docs/INSTALL.md](docs/INSTALL.md). Build and signing details are in
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## What the application does
 
@@ -91,15 +91,13 @@ in a `data` folder beside the executable.
 | Android | `.apk` | Build, native library/notice checks, certificate check | Not installed on a physical device |
 | iOS | Unsigned `.zip` | Unsigned release build and packaging checks | Not signed, archived for distribution or run on a device |
 
-See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) and
-[docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for the remaining owner actions and
+See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for the remaining owner actions and
 stable-release criteria.
 
 ## Documentation
 
 - [Installation guide](docs/INSTALL.md)
 - [Known limitations](docs/KNOWN_LIMITATIONS.md)
-- [Release checklist and signing requirements](docs/RELEASE_CHECKLIST.md)
 - [Development and build guide](docs/DEVELOPMENT.md)
 - [Third-party notices](flutter/THIRD_PARTY_NOTICES.md)
 - [Changelog](CHANGELOG.md)
