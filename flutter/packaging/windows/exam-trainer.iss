@@ -11,6 +11,9 @@
 #define MyAppExeName "exam_trainer.exe"
 
 [Setup]
+; SourceDir is relative to this script (flutter/packaging/windows) and points at flutter/.
+; SetupIconFile and OutputDir are resolved relative to SourceDir by Inno Setup.
+SourceDir=..\..
 AppId={{8D6B3C8E-5F4A-4B9D-9C2E-3F7A1B6C4D21}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
@@ -23,9 +26,9 @@ DefaultGroupName=Exam Trainer
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-OutputDir=..\..\dist\windows
+OutputDir=dist\windows
 OutputBaseFilename=exam-trainer-{#MyVersion}-windows-x64-setup
-SetupIconFile=..\..\windows\runner\resources\app_icon.ico
+SetupIconFile=windows\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2
 SolidCompression=yes
@@ -37,7 +40,6 @@ VersionInfoProductVersion=3.0.0
 VersionInfoProductName=Exam Trainer
 VersionInfoCompany=Exam Trainer
 VersionInfoDescription=Exam Trainer installer
-SourceDir=..\..
 ; User data lives in %APPDATA%\ExamTrainer. Setup updates and uninstall never
 ; touch that folder, so updates and uninstall preserve library/history/settings.
 
