@@ -3,7 +3,7 @@
 On the first start this creates a private virtual environment (.venv) and installs the packages
 from requirements.txt. After that it only starts main.py.
 
-    python run.py      (Windows: run.bat does the same)
+    python run.py      (Windows)
     python3 run.py     (macOS / Linux: ./run.sh does the same)
 """
 import os

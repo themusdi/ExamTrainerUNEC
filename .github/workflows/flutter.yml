@@ -466,7 +466,7 @@ jobs:
 
           - [Installation guide](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/docs/INSTALL.md)
           - [Known limitations and owner actions](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/docs/KNOWN_LIMITATIONS.md)
-          - [Release checklist and signing requirements](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/docs/RELEASE_CHECKLIST.md)
+          - [Development and build guide](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/docs/DEVELOPMENT.md)
           - [Changelog](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/CHANGELOG.md)
           - [Report a problem](https://github.com/themusdi/ExamTrainerUNEC/issues)
 

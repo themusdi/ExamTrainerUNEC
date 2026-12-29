@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a standalone Exam Trainer for macOS (.app) or Linux (binary).  (Windows: build.bat)
+# Build a standalone Exam Trainer for macOS (.app) or Linux (binary).
 set -e
 cd "$(dirname "$0")"
 
