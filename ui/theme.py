@@ -53,7 +53,7 @@ def apply_style(root, fonts):
     st.theme_use('clam')
     st.configure('.', background=P['bg'], foreground=P['text'], fieldbackground=P['card'],
                  bordercolor=P['border'], lightcolor=P['card'], darkcolor=P['card'],
-                 troughcolor=P['border'], focuscolor=P['bg'], insertcolor=P['text'])
+                 troughcolor=P['border'], focuscolor=P['accent'], insertcolor=P['text'])
     st.configure('TButton', padding=(14, 7), background=P['card'], foreground=P['text'],
                  bordercolor=P['border'], lightcolor=P['card'], darkcolor=P['card'], relief='flat')
     st.map('TButton', background=[('active', P['hover']), ('disabled', P['bg'])],

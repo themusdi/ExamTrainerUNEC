@@ -1,0 +1,7 @@
+# Copy to android/key.properties (ignored by git) for a signed release APK/AAB.
+# Environment variables with the same names take precedence when set:
+# ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+storeFile=/absolute/path/to/upload-keystore.jks
+storePassword=change-me
+keyAlias=upload
+keyPassword=change-me

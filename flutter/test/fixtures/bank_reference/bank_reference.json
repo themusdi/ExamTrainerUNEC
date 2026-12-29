@@ -1,0 +1,989 @@
+{
+ "pdfs": {
+  "sample_40.pdf": {
+   "file": "sample_40.pdf",
+   "sha256": "aeb2cfb925581f5e6f12663c6f83a36fbb9aacc7f8a993798e82109684449183",
+   "questions": {
+    "1": {
+     "preview": "What is 1 + 1? Choose the right result.",
+     "plain": {
+      "number": 1,
+      "text": "What is 1 + 1? Choose the right result.",
+      "options": [
+       {
+        "text": "3",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "2",
+        "correct": true,
+        "has_image": false
+       },
+       {
+        "text": "1",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "101",
+        "correct": false,
+        "has_image": false
+       }
+      ],
+      "images": 0
+     },
+     "fp": "df5b4617c978bb7c",
+     "stem": [
+      {
+       "k": "t",
+       "text": "What is 1 + 1? Choose the right result."
+      }
+     ],
+     "opts": [
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "3"
+        }
+       ]
+      },
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "2"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "1"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "101"
+        }
+       ]
+      }
+     ]
+    },
+    "7": {
+     "preview": "What is 7 + 7? Choose the right result.",
+     "plain": {
+      "number": 7,
+      "text": "What is 7 + 7? Choose the right result.",
+      "options": [
+       {
+        "text": "15",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "14",
+        "correct": true,
+        "has_image": false
+       },
+       {
+        "text": "13",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "149",
+        "correct": false,
+        "has_image": false
+       }
+      ],
+      "images": 1
+     },
+     "fp": "8d656a598873abf2",
+     "stem": [
+      {
+       "k": "t",
+       "text": "What is 7 + 7? Choose the right result."
+      },
+      {
+       "k": "i",
+       "width": 329,
+       "height": 109,
+       "rgb": "crops/sample_40_q7_stem0.rgb"
+      }
+     ],
+     "opts": [
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "15"
+        }
+       ]
+      },
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "14"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "13"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "149"
+        }
+       ]
+      }
+     ]
+    },
+    "14": {
+     "preview": "What is 14 + 14? Choose the right result.",
+     "plain": {
+      "number": 14,
+      "text": "What is 14 + 14? Choose the right result.",
+      "options": [
+       {
+        "text": "29",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "28",
+        "correct": true,
+        "has_image": false
+       },
+       {
+        "text": "27",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "296",
+        "correct": false,
+        "has_image": false
+       }
+      ],
+      "images": 1
+     },
+     "fp": "f10c2e636f0d9b7b",
+     "stem": [
+      {
+       "k": "t",
+       "text": "What is 14 + 14? Choose the right result."
+      },
+      {
+       "k": "i",
+       "width": 329,
+       "height": 109,
+       "rgb": "crops/sample_40_q14_stem0.rgb"
+      }
+     ],
+     "opts": [
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "29"
+        }
+       ]
+      },
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "28"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "27"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "296"
+        }
+       ]
+      }
+     ]
+    },
+    "21": {
+     "preview": "What is 21 + 21? Choose the right result.",
+     "plain": {
+      "number": 21,
+      "text": "What is 21 + 21? Choose the right result.",
+      "options": [
+       {
+        "text": "43",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "42",
+        "correct": true,
+        "has_image": false
+       },
+       {
+        "text": "41",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "541",
+        "correct": false,
+        "has_image": false
+       }
+      ],
+      "images": 1
+     },
+     "fp": "25c826cc5ffcf06d",
+     "stem": [
+      {
+       "k": "t",
+       "text": "What is 21 + 21? Choose the right result."
+      },
+      {
+       "k": "i",
+       "width": 329,
+       "height": 109,
+       "rgb": "crops/sample_40_q21_stem0.rgb"
+      }
+     ],
+     "opts": [
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "43"
+        }
+       ]
+      },
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "42"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "41"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "541"
+        }
+       ]
+      }
+     ]
+    },
+    "28": {
+     "preview": "What is 28 + 28? Choose the right result.",
+     "plain": {
+      "number": 28,
+      "text": "What is 28 + 28? Choose the right result.",
+      "options": [
+       {
+        "text": "57",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "56",
+        "correct": true,
+        "has_image": false
+       },
+       {
+        "text": "55",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "884",
+        "correct": false,
+        "has_image": false
+       }
+      ],
+      "images": 1
+     },
+     "fp": "78b13def6474f2e9",
+     "stem": [
+      {
+       "k": "t",
+       "text": "What is 28 + 28? Choose the right result."
+      },
+      {
+       "k": "i",
+       "width": 329,
+       "height": 109,
+       "rgb": "crops/sample_40_q28_stem0.rgb"
+      }
+     ],
+     "opts": [
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "57"
+        }
+       ]
+      },
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "56"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "55"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "884"
+        }
+       ]
+      }
+     ]
+    },
+    "35": {
+     "preview": "What is 35 + 35? Choose the right result.",
+     "plain": {
+      "number": 35,
+      "text": "What is 35 + 35? Choose the right result.",
+      "options": [
+       {
+        "text": "71",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "70",
+        "correct": true,
+        "has_image": false
+       },
+       {
+        "text": "69",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "1325",
+        "correct": false,
+        "has_image": false
+       }
+      ],
+      "images": 1
+     },
+     "fp": "2b48a28d44630e7c",
+     "stem": [
+      {
+       "k": "t",
+       "text": "What is 35 + 35? Choose the right result."
+      },
+      {
+       "k": "i",
+       "width": 329,
+       "height": 109,
+       "rgb": "crops/sample_40_q35_stem0.rgb"
+      }
+     ],
+     "opts": [
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "71"
+        }
+       ]
+      },
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "70"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "69"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "1325"
+        }
+       ]
+      }
+     ]
+    },
+    "40": {
+     "preview": "What is 40 + 40? Choose the right result.",
+     "plain": {
+      "number": 40,
+      "text": "What is 40 + 40? Choose the right result.",
+      "options": [
+       {
+        "text": "81",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "80",
+        "correct": true,
+        "has_image": false
+       },
+       {
+        "text": "79",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "1700",
+        "correct": false,
+        "has_image": false
+       }
+      ],
+      "images": 0
+     },
+     "fp": "65518e855f9f80f1",
+     "stem": [
+      {
+       "k": "t",
+       "text": "What is 40 + 40? Choose the right result."
+      }
+     ],
+     "opts": [
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "81"
+        }
+       ]
+      },
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "80"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "79"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "1700"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "images_formulas.pdf": {
+   "file": "images_formulas.pdf",
+   "sha256": "63f42541b6f652575961625b8c1cf3b2acb078779d75b960250899e99b5d7718",
+   "questions": {
+    "1": {
+     "preview": "Look at the figure: 2 + 2 = ?",
+     "plain": {
+      "number": 1,
+      "text": "Look at the figure: 2 + 2 = ?",
+      "options": [
+       {
+        "text": "3",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "4",
+        "correct": true,
+        "has_image": false
+       },
+       {
+        "text": "5",
+        "correct": false,
+        "has_image": false
+       }
+      ],
+      "images": 1
+     },
+     "fp": "fb469eb3dbb01123",
+     "stem": [
+      {
+       "k": "t",
+       "text": "Look at the figure: 2 + 2 = ?"
+      },
+      {
+       "k": "i",
+       "width": 149,
+       "height": 89,
+       "rgb": "crops/images_formulas_q1_stem0.rgb"
+      }
+     ],
+     "opts": [
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "3"
+        }
+       ]
+      },
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "4"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "5"
+        }
+       ]
+      }
+     ]
+    },
+    "2": {
+     "preview": "Inline formula:",
+     "plain": {
+      "number": 2,
+      "text": "Inline formula:",
+      "options": [
+       {
+        "text": "wrong",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "right",
+        "correct": true,
+        "has_image": false
+       }
+      ],
+      "images": 1
+     },
+     "fp": "444b5cd02d0f9cb5",
+     "stem": [
+      {
+       "k": "i",
+       "width": 105,
+       "height": 45,
+       "rgb": "crops/images_formulas_q2_stem0.rgb"
+      },
+      {
+       "k": "i",
+       "width": 379,
+       "height": 27,
+       "rgb": "crops/images_formulas_q2_stem1.rgb"
+      }
+     ],
+     "opts": [
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "wrong"
+        }
+       ]
+      },
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "right"
+        }
+       ]
+      }
+     ]
+    },
+    "3": {
+     "preview": "Option with a picture below it:",
+     "plain": {
+      "number": 3,
+      "text": "Option with a picture below it:",
+      "options": [
+       {
+        "text": "first option",
+        "correct": false,
+        "has_image": true
+       },
+       {
+        "text": "second option",
+        "correct": true,
+        "has_image": false
+       },
+       {
+        "text": "third option",
+        "correct": false,
+        "has_image": false
+       }
+      ],
+      "images": 0
+     },
+     "fp": "4bf0be1e61a73cbf",
+     "stem": [
+      {
+       "k": "t",
+       "text": "Option with a picture below it:"
+      }
+     ],
+     "opts": [
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "first option"
+        },
+        {
+         "k": "i",
+         "width": 89,
+         "height": 57,
+         "rgb": "crops/images_formulas_q3_opt00.rgb"
+        }
+       ]
+      },
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "second option"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "third option"
+        }
+       ]
+      }
+     ]
+    },
+    "4": {
+     "preview": "Picture with placeholder text nearby: . . . , , ,",
+     "plain": {
+      "number": 4,
+      "text": "Picture with placeholder text nearby: . . .\n, , ,",
+      "options": [
+       {
+        "text": "correct",
+        "correct": true,
+        "has_image": false
+       },
+       {
+        "text": "incorrect",
+        "correct": false,
+        "has_image": false
+       }
+      ],
+      "images": 1
+     },
+     "fp": "b2d6a431c0b2dffc",
+     "stem": [
+      {
+       "k": "t",
+       "text": "Picture with placeholder text nearby:"
+      },
+      {
+       "k": "i",
+       "width": 189,
+       "height": 93,
+       "rgb": "crops/images_formulas_q4_stem0.rgb"
+      },
+      {
+       "k": "i",
+       "width": 35,
+       "height": 23,
+       "rgb": "crops/images_formulas_q4_stem1.rgb"
+      },
+      {
+       "k": "i",
+       "width": 35,
+       "height": 23,
+       "rgb": "crops/images_formulas_q4_stem2.rgb"
+      }
+     ],
+     "opts": [
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "correct"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "incorrect"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "rotations.pdf": {
+   "file": "rotations.pdf",
+   "sha256": "179f9120a9f2cd24f5433a8ab640cd36c1141a602732903bb5d4962c5c90394f",
+   "questions": {
+    "1": {
+     "preview": "Rotation 0 question: 3 + 4 = ?",
+     "plain": {
+      "number": 1,
+      "text": "Rotation 0 question: 3 + 4 = ?",
+      "options": [
+       {
+        "text": "6",
+        "correct": false,
+        "has_image": false
+       },
+       {
+        "text": "7",
+        "correct": true,
+        "has_image": false
+       },
+       {
+        "text": "8",
+        "correct": false,
+        "has_image": false
+       }
+      ],
+      "images": 0
+     },
+     "fp": "81ee412a4048ced2",
+     "stem": [
+      {
+       "k": "t",
+       "text": "Rotation 0 question: 3 + 4 = ?"
+      }
+     ],
+     "opts": [
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "6"
+        }
+       ]
+      },
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "7"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "8"
+        }
+       ]
+      }
+     ]
+    },
+    "2": {
+     "preview": "Second rotation 0 question",
+     "plain": {
+      "number": 2,
+      "text": "Second rotation 0 question",
+      "options": [
+       {
+        "text": "yes",
+        "correct": true,
+        "has_image": false
+       },
+       {
+        "text": "no\n2.\n1. Second\nRotation •\n√\n•\n√\n• no\n8\n6 yes\n7\nrotation\n90 question: 90\nquestion\n3 + 4 = ? on • sey √ noitseuq 081 noitator dnoceS .2",
+        "correct": false,
+        "has_image": true
+       }
+      ],
+      "images": 1
+     },
+     "fp": "bccef50ca7ac5703",
+     "stem": [
+      {
+       "k": "i",
+       "width": 149,
+       "height": 89,
+       "rgb": "crops/rotations_q2_stem0.rgb"
+      },
+      {
+       "k": "t",
+       "text": "Second rotation 0 question"
+      }
+     ],
+     "opts": [
+      {
+       "correct": true,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "yes"
+        }
+       ]
+      },
+      {
+       "correct": false,
+       "blocks": [
+        {
+         "k": "t",
+         "text": "no\n2.\n1."
+        },
+        {
+         "k": "t",
+         "text": "[picture not available]"
+        },
+        {
+         "k": "t",
+         "text": "[picture not available]"
+        },
+        {
+         "k": "t",
+         "text": "•\n√\n•\n√\n•"
+        },
+        {
+         "k": "t",
+         "text": "[picture not available]"
+        },
+        {
+         "k": "t",
+         "text": "8\n6"
+        },
+        {
+         "k": "t",
+         "text": "[picture not available]"
+        },
+        {
+         "k": "t",
+         "text": "[picture not available]"
+        },
+        {
+         "k": "t",
+         "text": "[picture not available]"
+        },
+        {
+         "k": "t",
+         "text": "[picture not available]"
+        },
+        {
+         "k": "t",
+         "text": "[picture not available]"
+        },
+        {
+         "k": "t",
+         "text": "question: 90\nquestion\n3 + 4 = ? on • sey √ noitseuq 081 noitator dnoceS .2"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

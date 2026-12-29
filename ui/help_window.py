@@ -34,7 +34,7 @@ KEYS = [
 ]
 
 STEPS = [
-    ('Add your PDF', 'Open PDF Library, press "Add PDF(s)…". Questions start with a number ("12. text"); each variant '
+    ('Add your PDF', 'On "New exam" press "Browse…" (or open PDF Library and press "Add PDF(s)…"). Questions start with a number ("12. text"); each variant '
                      'starts with • (wrong) or √ (correct). Pictures and formulas are supported.'),
     ('Start an exam', 'Press "New exam", choose the PDF, a mode and its settings. Type which questions to use: 7, 5-61 or '
                       '1,5-61,69. Empty = all.'),

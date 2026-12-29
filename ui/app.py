@@ -353,6 +353,19 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------------ exam lifecycle
     def start_exam(self, bank, cfg):
+        if self.db.load_state():
+            ans = messagebox.askyesnocancel(
+                'Unfinished exam',
+                'You have an unfinished exam saved.\n\n'
+                'Yes = resume the saved exam.\n'
+                'No = discard it and start the new exam.\n'
+                'Cancel = keep the saved exam and do not start a new one.')
+            if ans is None:
+                return
+            if ans:
+                self.resume_interrupted()
+                return
+            self.db.clear_state()
         marked = [r['qnum'] for r in self.db.list_q(cfg.pdf_id, 'q.marked=1')]
         try:
             session = Session.create(bank, cfg, marked_numbers=marked)

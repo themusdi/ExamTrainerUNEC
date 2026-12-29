@@ -1,0 +1,12 @@
+{
+  "dark": true,
+  "count": 25,
+  "shuffle": true,
+  "range": "1,5-10",
+  "seen_help": false,
+  "practice": true,
+  "file": "/tmp/Legacy exam.pdf",
+  "unknown_key": {
+    "kept": true
+  }
+}

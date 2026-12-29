@@ -1,12 +1,20 @@
 """Creates a small exam PDF in the format Exam Trainer expects (used by the automated tests)."""
 import sys
+from pathlib import Path
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from PIL import Image, ImageDraw
 
-FONT_PATHS = ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 'C:/Windows/Fonts/arial.ttf']
+FONT_PATHS = ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+              '/usr/share/fonts/TTF/DejaVuSans.ttf',
+              '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
+              'C:/Windows/Fonts/arial.ttf',
+              '/System/Library/Fonts/Supplemental/Arial.ttf',
+              '/Library/Fonts/Arial.ttf',
+              str(Path.home() / '.local/share/fonts/DejaVuSans.ttf'),
+              str(Path.home() / '.fonts/DejaVuSans.ttf')]
 
 
 def _font():

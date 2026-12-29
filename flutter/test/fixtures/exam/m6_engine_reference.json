@@ -1,0 +1,454 @@
+{
+  "confirm_rules": {
+    "endless_needs_confirm": false,
+    "practice_needs_confirm": true,
+    "standard_needs_confirm": true,
+    "standard_unanswered_left": 4,
+    "survival_needs_confirm": false
+  },
+  "dynamic_modes": [
+    "endless",
+    "survival"
+  ],
+  "endless": {
+    "exhausted_before_finalize": true,
+    "extended_lengths": [
+      2,
+      3,
+      4
+    ],
+    "ids_after_finalize": [
+      1,
+      2,
+      3
+    ],
+    "start_ids_len": 1,
+    "summary": {
+      "correct": 0,
+      "duration": 0.0,
+      "n": 3,
+      "percent": 0.0,
+      "unanswered": 3,
+      "wrong": 0
+    }
+  },
+  "feedback_modes": [
+    "practice",
+    "survival"
+  ],
+  "mode_order": [
+    "standard",
+    "timed",
+    "practice",
+    "sequential",
+    "endless",
+    "survival"
+  ],
+  "modes": {
+    "endless": {
+      "desc": "Keeps serving new questions from the pool - no repeats until the pool is empty.",
+      "icon": "\u267e",
+      "label": "Endless"
+    },
+    "practice": {
+      "desc": "Right / wrong is shown immediately after each answer.",
+      "icon": "\ud83c\udfaf",
+      "label": "Practice"
+    },
+    "sequential": {
+      "desc": "Questions appear in their original order.",
+      "icon": "\ud83d\udcd6",
+      "label": "Sequential"
+    },
+    "standard": {
+      "desc": "Random questions. Answers are checked when you finish.",
+      "icon": "\ud83d\udcdd",
+      "label": "Standard"
+    },
+    "survival": {
+      "desc": "Immediate feedback. The session ends after the first wrong answer.",
+      "icon": "\u2764",
+      "label": "Survival"
+    },
+    "timed": {
+      "desc": "Like Standard, but the whole exam has a time limit.",
+      "icon": "\u23f3",
+      "label": "Timed"
+    }
+  },
+  "practice": {
+    "ans": [
+      1,
+      0,
+      null
+    ],
+    "changes": [
+      true,
+      false,
+      true
+    ],
+    "ids": [
+      2,
+      3,
+      1
+    ],
+    "locked0": true,
+    "summary": {
+      "correct": 1,
+      "duration": 0.0,
+      "n": 3,
+      "percent": 33.33333333333333,
+      "unanswered": 1,
+      "wrong": 1
+    },
+    "wrong_ids": [
+      3,
+      1
+    ]
+  },
+  "sequential": {
+    "ans": [
+      1,
+      0,
+      null,
+      null
+    ],
+    "answer_records": [
+      {
+        "chosen": 1,
+        "correct": true,
+        "flagged": false,
+        "fp": "fp1",
+        "opt_order": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "pos": 0,
+        "qnum": 1
+      },
+      {
+        "chosen": 0,
+        "correct": false,
+        "flagged": false,
+        "fp": "fp2",
+        "opt_order": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "pos": 1,
+        "qnum": 2
+      },
+      {
+        "chosen": null,
+        "correct": false,
+        "flagged": true,
+        "fp": "fp3",
+        "opt_order": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "pos": 2,
+        "qnum": 3
+      },
+      {
+        "chosen": null,
+        "correct": false,
+        "flagged": false,
+        "fp": "fp4",
+        "opt_order": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "pos": 3,
+        "qnum": 4
+      }
+    ],
+    "answered": 2,
+    "flags": [
+      2
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "order": [
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "percent": 25.0,
+    "record": {
+      "config": "{\"pdf_id\": 1, \"mode\": \"sequential\", \"count\": 4, \"shuffle_options\": false, \"time_limit_min\": null, \"lives\": 1, \"revision\": false, \"source\": \"pool\", \"source_label\": \"\"}",
+      "correct": 1,
+      "duration": 0.0,
+      "finished_at": "2026-12-24T12:00:00",
+      "kind": "exam",
+      "mode": "sequential",
+      "n_questions": 4,
+      "pdf_id": 1,
+      "pdf_name": "Sample",
+      "score": 25.0,
+      "source": "pool",
+      "started_at": "2026-12-24T12:00:00",
+      "unanswered": 2,
+      "wrong": 1
+    },
+    "results": [
+      {
+        "flagged": false,
+        "fp": "fp1",
+        "num": 1,
+        "status": "correct"
+      },
+      {
+        "flagged": false,
+        "fp": "fp2",
+        "num": 2,
+        "status": "wrong"
+      },
+      {
+        "flagged": true,
+        "fp": "fp3",
+        "num": 3,
+        "status": "skipped"
+      },
+      {
+        "flagged": false,
+        "fp": "fp4",
+        "num": 4,
+        "status": "skipped"
+      }
+    ],
+    "score": 1,
+    "state": {
+      "ans": [
+        1,
+        0,
+        null,
+        null
+      ],
+      "config": {
+        "count": 4,
+        "lives": 1,
+        "mode": "sequential",
+        "pdf_id": 1,
+        "pool": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "revision": false,
+        "shuffle_options": false,
+        "source": "pool",
+        "source_label": "",
+        "time_limit_min": null
+      },
+      "cur": 0,
+      "elapsed": 0.0,
+      "flags": [
+        2
+      ],
+      "ids": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "order": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "pdf_id": 1,
+      "remaining": [],
+      "started_at": "2026-12-24T12:00:00"
+    },
+    "summary": {
+      "correct": 1,
+      "duration": 0.0,
+      "n": 4,
+      "percent": 25.0,
+      "unanswered": 2,
+      "wrong": 1
+    },
+    "unanswered": 2,
+    "wrong": 1,
+    "wrong_ids": [
+      2,
+      3,
+      4
+    ]
+  },
+  "survival": {
+    "ans": [
+      1,
+      0
+    ],
+    "changes": [
+      true,
+      true
+    ],
+    "game_over": true,
+    "ids": [
+      2,
+      5
+    ],
+    "results": [
+      {
+        "flagged": false,
+        "fp": "fp2",
+        "num": 2,
+        "status": "correct"
+      },
+      {
+        "flagged": false,
+        "fp": "fp5",
+        "num": 5,
+        "status": "wrong"
+      }
+    ],
+    "state": {
+      "ans": [
+        1,
+        0
+      ],
+      "config": {
+        "count": 5,
+        "lives": 1,
+        "mode": "survival",
+        "pdf_id": 1,
+        "pool": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "revision": false,
+        "shuffle_options": false,
+        "source": "pool",
+        "source_label": "",
+        "time_limit_min": null
+      },
+      "cur": 1,
+      "elapsed": 0.0,
+      "flags": [],
+      "ids": [
+        2,
+        5
+      ],
+      "order": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "pdf_id": 1,
+      "remaining": [],
+      "started_at": "2026-12-24T12:00:00"
+    },
+    "summary": {
+      "correct": 1,
+      "duration": 0.0,
+      "n": 2,
+      "percent": 50.0,
+      "unanswered": 0,
+      "wrong": 1
+    }
+  },
+  "survival_two_lives": {
+    "game_over": true,
+    "game_over_after_one_wrong": false,
+    "ids": [
+      1,
+      3,
+      4
+    ],
+    "summary": {
+      "correct": 1,
+      "duration": 0.0,
+      "n": 3,
+      "percent": 33.33333333333333,
+      "unanswered": 0,
+      "wrong": 2
+    }
+  },
+  "timed": {
+    "left0": 60.0,
+    "left30": 30.0,
+    "left60": 0.0,
+    "summary": {
+      "correct": 0,
+      "duration": 60.0,
+      "n": 3,
+      "percent": 0.0,
+      "unanswered": 3,
+      "wrong": 0
+    },
+    "time_limit": 60.0,
+    "time_up": true
+  }
+}

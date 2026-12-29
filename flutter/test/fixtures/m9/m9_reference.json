@@ -1,0 +1,287 @@
+{
+ "help": {
+  "title": "How to use Exam Trainer",
+  "tabs": [
+   "Getting started",
+   "Keyboard & mouse",
+   "Tips"
+  ],
+  "close_button": "Got it",
+  "steps": [
+   [
+    "Add your PDF",
+    "On \"New exam\" press \"Browse…\" (or open PDF Library and press \"Add PDF(s)…\"). Questions start with a number (\"12. text\"); each variant starts with • (wrong) or √ (correct). Pictures and formulas are supported."
+   ],
+   [
+    "Start an exam",
+    "Press \"New exam\", choose the PDF, a mode and its settings. Type which questions to use: 7, 5-61 or 1,5-61,69. Empty = all."
+   ],
+   [
+    "Modes",
+    "Standard · Timed (whole-exam limit) · Practice (instant feedback) · Sequential (original order) · Endless (no repeats until the pool is empty) · Survival (ends after the first mistake)."
+   ],
+   [
+    "Answer and mark",
+    "Click a variant or press its key. Mark doubtful questions (M), star favourites (S), flag difficult ones (X), write notes (N). Everything is saved on this computer."
+   ],
+   [
+    "Review",
+    "After finishing, filter wrong / unanswered / marked, retry only your mistakes, copy their numbers or export the result as a PDF."
+   ],
+   [
+    "Revision",
+    "Wrong and unanswered questions are remembered. Open \"Revision\" to practise them; a correct answer in a revision exam removes the question from the mistake list (its history stays)."
+   ],
+   [
+    "Pause any time",
+    "Leave a running exam with ✕ Exit → Yes, and resume it from the Home page - even after closing the program."
+   ]
+  ],
+  "key_sections": [
+   [
+    "During the exam",
+    [
+     [
+      [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E"
+      ],
+      "Choose that variant (press again to clear it)"
+     ],
+     [
+      [
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "Same as A - E"
+     ],
+     [
+      [
+       "→",
+       "Enter"
+      ],
+      "Next question (the last one: finish)"
+     ],
+     [
+      [
+       "←"
+      ],
+      "Previous question"
+     ],
+     [
+      [
+       "Home",
+       "End"
+      ],
+      "First / last question"
+     ],
+     [
+      [
+       "M"
+      ],
+      "Mark / unmark for review"
+     ],
+     [
+      [
+       "S"
+      ],
+      "Favourite (star) the question"
+     ],
+     [
+      [
+       "X"
+      ],
+      "Mark the question as difficult"
+     ],
+     [
+      [
+       "N"
+      ],
+      "Write / edit your note"
+     ],
+     [
+      [
+       "O"
+      ],
+      "Overview grid of all questions"
+     ],
+     [
+      [
+       "Ctrl",
+       "Enter"
+      ],
+      "Finish the exam"
+     ]
+    ]
+   ],
+   [
+    "Everywhere",
+    [
+     [
+      [
+       "F1"
+      ],
+      "Open this guide"
+     ],
+     [
+      [
+       "F2"
+      ],
+      "Switch light / dark theme"
+     ],
+     [
+      [
+       "F11"
+      ],
+      "Fullscreen on / off (Esc also leaves it)"
+     ],
+     [
+      [
+       "Ctrl",
+       "+"
+      ],
+      "Bigger text"
+     ],
+     [
+      [
+       "Ctrl",
+       "−"
+      ],
+      "Smaller text"
+     ],
+     [
+      [
+       "Esc"
+      ],
+      "Close this guide, the overview or a dialog"
+     ]
+    ]
+   ],
+   [
+    "New exam screen",
+    [
+     [
+      [
+       "Enter"
+      ],
+      "Start the exam"
+     ]
+    ]
+   ],
+   [
+    "Mouse",
+    [
+     [
+      [
+       "Click"
+      ],
+      "Choose a variant, press a button, jump in the overview"
+     ],
+     [
+      [
+       "Double-click"
+      ],
+      "Open a row in Revision, Bookmarks and History"
+     ],
+     [
+      [
+       "Wheel"
+      ],
+      "Scroll"
+     ]
+    ]
+   ]
+  ],
+  "tips": [
+   "Statistics, history and exports (PDF report, CSV, JSON) are in their own pages in the sidebar.",
+   "If you edit a PDF, Exam Trainer notices, re-reads it and keeps your notes and statistics with the right questions.",
+   "Removing a PDF from the library never deletes the file - and your data returns if you add it again.",
+   "In Practice and Survival mode an answer is locked once chosen. In the other modes you can change it until you finish.",
+   "The window is resizable. Use F11 for a distraction-free fullscreen exam.",
+   "A backup of your data is created automatically every day (Settings → Your data)."
+  ]
+ },
+ "settings": {
+  "title": "Settings",
+  "subtitle": "Exam Trainer 3.0.0",
+  "defaults": {
+   "theme": "light",
+   "font_size": 12,
+   "fullscreen_exams": false,
+   "confirm_finish": true,
+   "default_mode": "standard",
+   "default_count": 30,
+   "default_shuffle": false,
+   "autosave_sessions": true,
+   "seen_help": false,
+   "last_pdf_id": null,
+   "last_range": "",
+   "legacy_imported": false
+  },
+  "font_range": [
+   9,
+   20
+  ],
+  "modes": [
+   [
+    "standard",
+    "Standard"
+   ],
+   [
+    "timed",
+    "Timed"
+   ],
+   [
+    "practice",
+    "Practice"
+   ],
+   [
+    "sequential",
+    "Sequential"
+   ],
+   [
+    "endless",
+    "Endless"
+   ],
+   [
+    "survival",
+    "Survival"
+   ]
+  ]
+ },
+ "stats": {
+  "title": "Statistics",
+  "subtitle": "Calculated from your saved exams.",
+  "duration_cases": {
+   "0": "0s",
+   "7": "7s",
+   "63": "1m 03s",
+   "185": "3m 05s",
+   "3600": "1h 00m",
+   "3900": "1h 05m",
+   "7325": "2h 02m"
+  },
+  "clock_cases": {
+   "0": "00:00",
+   "7": "00:07",
+   "63": "01:03",
+   "185": "03:05",
+   "3600": "1:00:00",
+   "3900": "1:05:00",
+   "7325": "2:02:05"
+  },
+  "pct_cases": {
+   "none": "–",
+   "zero": "0.0%",
+   "exact": "69.2%",
+   "half": "12.5%",
+   "avg": "63.3%"
+  }
+ }
+}
