@@ -1,5 +1,5 @@
 ; Inno Setup script for the Exam Trainer Windows installer.
-; Build from flutter/: ISCC.exe /DMyVersion=3.0.0-rc1 /DMyAppVersion=3.0.0 windows\installer\exam-trainer.iss
+; Build from flutter/: ISCC.exe /DMyVersion=3.0.0-rc1 /DMyAppVersion=3.0.0 packaging\windows\exam-trainer.iss
 #ifndef MyVersion
   #define MyVersion "3.0.0-rc1"
 #endif
@@ -25,7 +25,7 @@ PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\..\dist\windows
 OutputBaseFilename=exam-trainer-{#MyVersion}-windows-x64-setup
-SetupIconFile=..\runner\resources\app_icon.ico
+SetupIconFile=..\..\windows\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2
 SolidCompression=yes

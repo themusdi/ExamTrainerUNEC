@@ -85,7 +85,7 @@ Run from `flutter/` after a release build for the current platform.
 | Platform | Build | Package |
 |---|---|---|
 | Linux | `flutter build linux --release` | `bash packaging/linux/build_linux_packages.sh 3.0.0-rc1` → `dist/linux/*.AppImage` and `*.deb` |
-| Windows | `flutter build windows --release` | `ISCC.exe /DMyVersion=3.0.0-rc1 /DMyAppVersion=3.0.0 windows\installer\exam-trainer.iss` → `dist/windows/*.exe` |
+| Windows | `flutter build windows --release` | `ISCC.exe /DMyVersion=3.0.0-rc1 /DMyAppVersion=3.0.0 packaging\windows\exam-trainer.iss` → `dist/windows/*.exe` |
 | macOS | `flutter build macos --release` | `bash packaging/macos/build_macos_dmg.sh 3.0.0-rc1` → `dist/macos/*.dmg` |
 | iOS | `flutter build ios --release --no-codesign` | `bash packaging/ios/package_ios.sh 3.0.0-rc1` → `dist/ios/*-unsigned.zip` |
 | Android | `flutter build apk --release` | `build/app/outputs/flutter-apk/app-release.apk` |

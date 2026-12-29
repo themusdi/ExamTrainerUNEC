@@ -255,7 +255,7 @@ jobs:
             if ($found) { $iscc = $found.FullName }
           }
           if (-not (Test-Path $iscc)) { throw 'ISCC.exe not found after installing Inno Setup' }
-          & $iscc "/DMyVersion=$env:RELEASE_VERSION" "/DMyAppVersion=$env:APP_VERSION" "windows\installer\exam-trainer.iss"
+          & $iscc "/DMyVersion=$env:RELEASE_VERSION" "/DMyAppVersion=$env:APP_VERSION" "packaging\windows\exam-trainer.iss"
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
           $setup = Get-ChildItem dist\windows\*.exe -File | Select-Object -First 1
           if (-not $setup) { throw 'Windows installer .exe was not produced' }
@@ -296,6 +296,8 @@ jobs:
           if (-not (Test-Path $uninstaller)) { throw 'Uninstaller was not created' }
           $u = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
           if ($u.ExitCode -ne 0) { throw "Uninstaller failed with exit code $($u.ExitCode)" }
+          $deadline = (Get-Date).AddSeconds(30)
+          while ((Test-Path (Join-Path $installDir 'exam_trainer.exe')) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Milliseconds 500 }
           if (Test-Path (Join-Path $installDir 'exam_trainer.exe')) { throw 'Application was not removed by uninstall' }
           if (Test-Path $shortcut.FullName) { throw 'Start Menu shortcut was not removed by uninstall' }
           if (-not (Test-Path $marker)) { throw 'Uninstall removed user data; it must be preserved' }

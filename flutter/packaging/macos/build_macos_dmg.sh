@@ -48,7 +48,7 @@ hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$MOUNT" -quiet
 test -d "$MOUNT/Exam Trainer.app"
 test -L "$MOUNT/Applications"
 if [ -f "$ROOT/tool/verify_platform_artifacts.py" ] && command -v python3 >/dev/null 2>&1; then
-  python3 "$ROOT/tool/verify_platform_artifacts.py" --platform macos "$MOUNT/Exam Trainer.app"
+  python3 "$ROOT/tool/verify_platform_artifacts.py" --platform macos --path "$MOUNT/Exam Trainer.app"
   python3 "$ROOT/tool/verify_pdfium_notices.py" --macos-app "$MOUNT/Exam Trainer.app"
 fi
 hdiutil detach "$MOUNT" -quiet
