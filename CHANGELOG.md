@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.0.0-rc1 - 2026-12-28
+## 3.0.0-rc1 - 2026-12-29
 
 First installer-testing prerelease. This is not a stable release.
 

@@ -8,7 +8,9 @@ verified or complete. Passing CI build checks does not prove runtime or device b
 - **Windows installer:** built with Inno Setup; unsigned (no Authenticode certificate). SmartScreen
   warns. CI checks silent install, reinstall, Start Menu shortcut and uninstall with data
   preservation, but the GUI has not been manually reviewed on a physical Windows desktop in this
-  phase.
+  phase. The installer does **not** bundle a separate Microsoft Visual C++ redistributable;
+  clean-machine testing must confirm the VC++ runtime is present, and the redistributable should
+  be bundled before stable release if a clean machine lacks it.
 - **Linux packages:** AppImage and `.deb` are built; installers include PDFium, SQLite, the
   PDFium gate, fonts and notices. They require a GTK 3/X11 desktop; the `.deb` declares system
   dependencies. AppImage needs FUSE unless run with `--appimage-extract-and-run`. AppImage and

@@ -33,7 +33,9 @@ The historical `v2.0.0-rc1` release is immutable and must not be changed.
   shortcut, reinstall/update preserving a `%APPDATA%\ExamTrainer` marker, uninstaller removes
   app files, and uninstall preserves the marker.
 - Manual clean-machine test still required for GUI launch, PDF import, first-launch help and
-  uninstall from Settings.
+  uninstall from Settings. The installer does not bundle a separate Microsoft Visual C++
+  redistributable; verify the VC++ runtime on a clean Windows machine and bundle the
+  redistributable in the installer if it is missing.
 - Authenticode signing is an owner action.
 
 ### Linux
@@ -90,7 +92,8 @@ Do not promote `v3.0.0` from prerelease until:
 
 - [ ] Android production signing is configured and the APK/AAB is installed and tested on a
   physical device, including upgrade/data preservation.
-- [ ] Windows installer is Authenticode-signed and manually tested on a clean Windows machine.
+- [ ] Windows installer is Authenticode-signed, its VC++ runtime availability is verified (or
+  the redistributable is bundled), and it is manually tested on a clean Windows machine.
 - [ ] macOS app is Developer ID signed and notarized, and tested on a clean Mac; iOS is signed
   and tested through TestFlight on a physical device or explicitly marked out of scope.
 - [ ] Clean Linux desktop/distro install tests are complete for AppImage and `.deb`.

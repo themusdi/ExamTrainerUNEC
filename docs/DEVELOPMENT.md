@@ -16,7 +16,7 @@ users**.
 | SQLite | Local database | `libsqlite3.so` / `sqlite3.dll` / sqlite3 framework; built by the `sqlite3` Dart native-assets hook and `sqlite3` package |
 | Flutter assets | Fonts, UI, PDFium notices | `data/flutter_assets/` (or platform equivalent), declared in `pubspec.yaml` |
 | GTK 3 / X11 / GL libraries | Linux desktop toolkit | System desktop runtime; declared as `.deb` dependencies and documented for AppImage |
-| Windows VC++ runtime / system DLLs | Windows desktop runtime | Included by Flutter/Windows build output (`flutter_windows.dll`, etc.) plus standard Windows libraries |
+| Windows DLLs / system libraries | Windows desktop runtime | Flutter/plugin/PDFium/SQLite DLLs are included in the bundle (`flutter_windows.dll`, `pdfium.dll`, `sqlite3.dll`, etc.); standard Windows libraries are OS-provided. A separate Microsoft VC++ redistributable is **not currently bundled**; verify its presence on a clean Windows machine and bundle the redistributable if required. |
 | macOS/iOS system frameworks | Apple UI/runtime | Provided by macOS/iOS; Flutter framework embedded in the app bundle |
 
 Development and test-only dependencies are not shipped in normal builds: Flutter SDK, Dart SDK,
