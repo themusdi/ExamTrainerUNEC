@@ -9,7 +9,7 @@ class AppConfig {
   const AppConfig._();
 
   static const String appName = 'Exam Trainer';
-  static const String appVersion = '2.0.0';
+  static const String appVersion = '3.0.0';
 
   /// Bump when PDF parsing changes -> invalidates the parse cache.
   static const int parserVersion = 1;

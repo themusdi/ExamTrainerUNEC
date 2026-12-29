@@ -18,6 +18,7 @@ key.properties
 # Flutter
 flutter/.dart_tool/
 flutter/build/
+flutter/dist/
 flutter/test/pdf_large/
 flutter/.flutter-plugins-dependencies
 

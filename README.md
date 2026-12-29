@@ -1,188 +1,112 @@
-# Exam Trainer 2.0
+# Exam Trainer 3.0
 
-A desktop application (Python + Tkinter) that turns PDF files with multiple-choice questions into a
-complete study platform: exams in six modes, a PDF library, revision of mistakes, bookmarks and notes,
-history, statistics and exports.
+Exam Trainer is a cross-platform desktop and mobile study application. It turns PDF files with
+multiple-choice questions into a complete practice platform with six exam modes, revision lists,
+bookmarks and notes, history, statistics and exports.
 
-> **Flutter rewrite status (RC1 final verification, 2026-12-28):** the cross-platform Flutter
-> version (Windows, macOS, Linux, Android, iOS) is feature-complete in [`flutter/`](flutter/)
-> and is ready for owner-led manual testing on Linux desktop and with the internal Android test
-> package; it is **not release-ready**. Linux x64 and Android builds were rebuilt and inspected
-> locally; Linux GUI rendering, fullscreen and clipboard were observed in a test X server.
-> Windows, macOS and iOS builds are configured in CI but not run, no physical device was
-> available, and production signing and the wider real UNEC PDF corpus are missing. See
-> [`RC1_FINAL_VERIFICATION_REPORT.md`](RC1_FINAL_VERIFICATION_REPORT.md) for per-blocker
-> evidence and [`ANDROID_MANUAL_QA.md`](ANDROID_MANUAL_QA.md) for the Android test plan and
-> package in `RC1_ANDROID_QA/`. Earlier records: [`M10_FINAL_REPORT.md`](M10_FINAL_REPORT.md)
-> and [`M10_RELEASE_NOTES.md`](M10_RELEASE_NOTES.md). Build and install instructions are in
-> [`flutter/README.md`](flutter/README.md); history is in
-> [`FLUTTER_MIGRATION_LOG.md`](FLUTTER_MIGRATION_LOG.md). The Python application below remains
-> the reference implementation and stays usable with the same data folder.
+The distributed application is built with Flutter. You do **not** need Flutter, Dart, Python,
+pip packages, PDFium or SQLite installed. Installers bundle the application, its native
+libraries, fonts and licence notices.
 
-## Install and run (Windows, macOS, Linux)
+> **Current testing release: `v3.0.0-rc1` prerelease.** Installers are for public testing, not
+> a stable release. Some packages are unsigned or test-signed. Use disposable test data and keep
+> your own backups. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
-You need Python 3.9 or newer with Tkinter (the standard Python GUI toolkit).
+## Download and install
 
-* **Windows:** install Python from python.org (tick **Add python.exe to PATH**), then double-click **`run.bat`**.
-* **macOS:** install Python from python.org (it includes Tkinter), then double-click **`run.sh`** or run `./run.sh`
-  in Terminal (the first time: `chmod +x run.sh`).
-* **Linux:** install Python with Tkinter - Debian/Ubuntu: `sudo apt install python3 python3-venv python3-tk`;
-  Fedora: `sudo dnf install python3 python3-tkinter` - then run `./run.sh`.
+Download the file for your platform from the
+[GitHub Releases page](https://github.com/themusdi/ExamTrainerUNEC/releases). Release assets are
+listed with a `SHA256SUMS.txt` file.
 
-The launcher creates a private environment (`.venv`) on the first start and installs the packages.
-`python run.py` does the same on every system.
-
-Manual alternative:
-
-    pip install -r requirements.txt
-    python main.py
-
-Requirements: `pdfplumber`, `pypdfium2`, `Pillow` (see `requirements.txt`). Everything else is the
-Python standard library (Tkinter, SQLite).
-
-## PDF format
-
-    12. Question text ...
-    • a wrong variant
-    √ the correct variant
-    • another wrong variant
-
-Each question starts with its number; each variant starts with `•` (wrong) or `√` (correct). Pictures and
-formulas inside questions or variants are supported. (This is the format of version 1 - the parser is unchanged.)
-
-## Using the program
-
-Press **F1** inside the program for the guide. In short:
-
-| Page | What it does |
-|---|---|
-| Home | Resume an interrupted exam, quick numbers, recent PDFs |
-| New exam | Choose a PDF (**Browse…** adds it to the library), mode and mode settings, question numbers (`7`, `5-61`, `1,5-61,69`) |
-| Revision | Practise active mistakes / unanswered / marked / difficult questions |
-| PDF Library | Add, rename, categorise, re-read, re-locate, export and remove PDFs |
-| Bookmarks | Favourites, difficult questions and notes; start an exam from them |
-| History | Review any finished exam, export history as CSV |
-| Statistics | Totals, 7 / 30-day numbers, charts, per-PDF table, CSV export |
-| Settings | Theme, font size, defaults, fullscreen exams, backups |
-
-### Exam modes
-
-* **Standard** - random questions, checked at the end.
-* **Timed** - standard with a time limit for the whole exam; it finishes by itself when time is up.
-* **Practice** - immediate right / wrong; the answer is then locked.
-* **Sequential** - the first N questions of the pool in their original order.
-* **Endless** - serves questions one after another without repeats until the pool is empty.
-* **Survival** - immediate feedback; ends when the lives (default 1) are used up.
-
-Every mode has its own configuration panel on the *New exam* page.
-
-### Keyboard
-
-| Key | Action |
-|---|---|
-| A-E / 1-5 | choose a variant (again = clear) |
-| Right / Enter, Left | next / previous question |
-| Home / End | first / last question |
-| M | mark for review |
-| S / X | favourite / difficult |
-| N | note |
-| O | overview grid |
-| Ctrl+Enter | finish exam |
-| F1 / F2 / F11 | guide / light-dark / fullscreen |
-| Ctrl + / Ctrl - | font size |
-| Esc | close dialog, leave fullscreen |
-
-## Revision rules
-
-* Wrong answer -> the question joins the **mistake list**, `times_wrong` +1.
-* No answer -> the question joins the **unanswered list**.
-* A correct answer in a **revision exam** (started from Revision, or "Retry wrong / unanswered") removes the
-  question from the mistake list. The counters (`times_wrong`, `times_correct`) are never reset.
-* A correct answer in a normal exam leaves the mistake list unchanged.
-* Questions marked with M during an exam are remembered and pre-marked next time.
-
-## Data and safety
-
-Everything is stored in one SQLite file in the per-user data folder of the system:
-
-* **Windows:** `%APPDATA%\ExamTrainer`
-* **macOS:** `~/Library/Application Support/ExamTrainer` (`~/.local/share/ExamTrainer` is used if it already exists)
-* **Linux:** `$XDG_DATA_HOME/ExamTrainer` or `~/.local/share/ExamTrainer`
-
-Create an empty file `portable.flag` next to `main.py` to keep the data in `./data` instead, or set the
-environment variable `EXAM_TRAINER_DATA`.
-
-* **Migrations:** schema changes are numbered; a backup is written before each one.
-* **Backups:** automatic once a day, plus *Settings -> Back up now* (the last 15 are kept in `backups/`).
-* **Nothing is silently deleted:** removing a PDF from the library only hides it (file untouched, data kept and
-  restored when you add it again). Clearing history asks twice and makes a backup first.
-* **Changed PDFs:** questions are identified by a fingerprint of their content, not by their number. When a PDF
-  changes, notes / bookmarks / statistics follow their questions to the new numbers; data of questions that no
-  longer exist is kept hidden and restored if they come back.
-* **Crash recovery:** the running exam is saved continuously and can be resumed from the Home page.
-* **Version 1 settings** (`~/.exam_trainer.json`) are imported once; the old file is left alone.
-
-## Architecture (Stage 1 analysis of the original and the new layout)
-
-The original was one file with three layers: parsing (`collect_items`, `group_questions`, `join_lines`,
-`parse_ranges`), data (`Bank` with lazy picture cropping, `Session`) and the Tk GUI. The parsing code is kept
-**verbatim** in `pdf_parser.py` (between the VERBATIM markers); everything else was separated:
-
-    main.py              entry point
-    config.py            constants, data locations, default settings
-    database.py          SQLite: settings, library, question state, history, session snapshot, migrations
-    pdf_parser.py        original parser + fingerprints, hashing, parse cache, friendly errors
-    question_bank.py     Bank: lazy rendering (original), previews, JSON text, closes PDF handles
-    library.py           import / change detection / re-linking of saved data / bank cache
-    exam_engine.py       modes, Session, scoring, crash-recovery snapshots
-    exam_stats.py        statistics queries            (named exam_stats: "statistics" would shadow the stdlib module)
-    revision.py          mistake / unanswered / marked / difficult lists
-    export.py            PDF report (Pillow), CSV, JSON, clipboard text
-    tasks.py             background threads with safe delivery to the Tk thread
-    ui/                  app shell, theme, widgets, charts and one module per screen
-    tests/               automated tests (core + GUI smoke tests with a fake Tk)
-
-Performance: PDFs are hashed and parsed in a worker thread with a progress bar and *Cancel*; the parse result is
-cached (gzip JSON keyed by file hash), so re-opening is instant. Pictures are cropped lazily per question;
-the PDF handle is released when a bank leaves the 3-entry cache.
-
-## Tests
-
-The tests need `reportlab` to make sample PDFs:
-
-    pip install -r requirements.txt reportlab
-    python -m unittest discover -s tests -v
-
-* `test_core.py` - real PDFs (generated with reportlab, `tests/make_sample_pdf.py`): parsing, markers, pictures,
-  cache, corrupt files, every mode, scoring, persistence across restart, revision rules, library (duplicates,
-  moved / changed / renumbered PDFs), statistics, CSV / JSON / PDF export, a 1 500-question bank.
-* `test_ui_smoke.py` - drives every screen (all modes, keys, notes, resume, results, history, statistics,
-  settings, both themes, fonts, fullscreen, help, resizing) through a fake Tk toolkit, so it runs without a display.
-
-## Build a standalone app (Windows, macOS, Linux)
-
-PyInstaller builds a single-file program for the operating system it runs on. Build on each system to get
-that system's file (a Windows build cannot be made on Linux or macOS and vice versa):
-
-| System | Command | Result |
+| Platform | Package | How to start |
 |---|---|---|
-| Windows | double-click `build.bat` (or `python build.py`) | `dist\ExamTrainer.exe` |
-| macOS | `./build.sh` (or `python3 build.py`) | `dist/ExamTrainer.app` |
-| Linux | `./build.sh` (or `python3 build.py`) | `dist/ExamTrainer` |
+| Windows 10/11 x64 | `exam-trainer-3.0.0-rc1-windows-x64-setup.exe` | Run the installer, then open **Exam Trainer** from the Start Menu. |
+| Linux x64 | `exam-trainer-3.0.0-rc1-linux-x86_64.AppImage` | Make it executable, then double-click or run it. Needs FUSE; otherwise use `--appimage-extract-and-run`. |
+| Linux x64 (Debian/Ubuntu) | `exam-trainer_3.0.0-rc1_amd64.deb` | Install with `sudo apt install ./exam-trainer_3.0.0-rc1_amd64.deb`, then open **Exam Trainer** from the application menu. |
+| macOS 12+ | `exam-trainer-3.0.0-rc1-macos.dmg` | Open the DMG and drag **Exam Trainer** to **Applications**. The testing build is unsigned and not notarized. |
+| Android 7.0+ | `exam-trainer-3.0.0-rc1-android.apk` | Open the APK on the device or install with `adb install -r exam-trainer-3.0.0-rc1-android.apk`. |
+| iOS (developer artifact) | `exam-trainer-3.0.0-rc1-ios-unsigned.zip` | **Not installable on a device.** It is an unsigned build artifact for inspection and signing preparation. |
 
-The script installs PyInstaller and the packages into `.venv` when needed. Data is still stored in the
-per-user data folder of the system (see "Data and safety").
+Full instructions, checksum checks, update and uninstall details are in
+[docs/INSTALL.md](docs/INSTALL.md). Release signing requirements are in
+[docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 
-`.github/workflows/main.yml` runs the tests on Windows, macOS and Linux (Python 3.9 and 3.12) and uploads
-one build per system as a workflow artifact.
+## What the application does
 
-## Known limitations
+- **PDF library:** import question-bank PDFs, keep categories, re-read or relocate files, and
+  use the same data folder layout as earlier Exam Trainer versions.
+- **Six exam modes:** Standard, Timed, Practice, Sequential, Endless and Survival.
+- **Revision:** active mistakes, unanswered, marked and difficult questions.
+- **Bookmarks and notes:** favourites, difficult markers and per-question notes.
+- **History and statistics:** review finished exams, export history and view daily and
+  per-PDF statistics.
+- **Exports:** PDF report, CSV, JSON and clipboard text.
+- **Safety:** SQLite database with numbered migrations and automatic backups before migrations;
+  running-exam autosave and resume; removing a PDF from the library does not delete the file.
+- **PDF format:** each question starts with its number; variants start with `•` (wrong) or `√`
+  (correct). Pictures and formulas are supported. Press **F1** in the application for the guide.
 
-* The GUI was verified with the fake-Tk smoke tests and the non-GUI code with real PDFs, but **not visually on a
-  real screen** - please look through each page once and report layout problems.
-* The PDF report is drawn with Pillow: pictures and text are included, but glyphs missing from the system font
-  (rare maths symbols) may show as boxes. The exam screen itself is unaffected.
-* An exam uses the questions of one PDF; revision across several PDFs is listed, but practised one PDF at a time.
-* The JSON bank export contains text only; pictures are counted, not embedded.
-* If two questions have identical text and variants they share one fingerprint (and therefore one note / statistic).
-* "Smooth transitions" are limited to hover highlights; Tk has no animation support worth the complexity.
+## Your data
+
+Exam Trainer stores your data in one per-user folder. Installers do not include or replace user
+data:
+
+| Platform | Data folder |
+|---|---|
+| Windows | `%APPDATA%\ExamTrainer` |
+| macOS | `~/Library/Application Support/ExamTrainer` (or `~/.local/share/ExamTrainer` if only that exists) |
+| Linux | `$XDG_DATA_HOME/ExamTrainer` or `~/.local/share/ExamTrainer` |
+| Android/iOS | the app's private application-support folder, under `ExamTrainer` |
+
+Updates keep this folder. Uninstalling the Windows installer does not remove it. Linux package
+removal does not remove it. On macOS, deleting the app does not remove it. To delete your data,
+remove that folder yourself after uninstalling. The `EXAM_TRAINER_DATA` environment variable can
+override the folder; on desktop, an empty `portable.flag` file next to the executable stores data
+in a `data` folder beside the executable.
+
+## Important testing notes
+
+- **Windows installer:** unsigned, so Windows SmartScreen may show a warning. The installer and
+  uninstaller never delete `%APPDATA%\ExamTrainer`.
+- **Linux packages:** AppImage and `.deb` include PDFium, SQLite, the PDFium gate and notices.
+  They require a normal GTK 3/X11 desktop; the `.deb` declares its system dependencies.
+- **macOS:** the DMG is unsigned and not notarized. Apple signing and notarization are still
+  required before normal public distribution without Gatekeeper warnings.
+- **Android:** the APK is signed with a production key only when the repository's Android signing
+  secrets are configured. Otherwise CI signs it with an ephemeral test key. It is not Android
+  Debug-signed and not store-ready in that fallback case.
+- **iOS:** the attached zip is unsigned and cannot be installed through TestFlight or the App
+  Store. Apple certificates, provisioning profiles and App Store Connect upload remain owner
+  actions.
+- No real UNEC exam PDF is redistributed. Use your own permitted PDFs or the synthetic sample in
+  `flutter/test/fixtures/pdf/sample_40.pdf`.
+
+## Platform status
+
+| Platform | Installer/package built | Automated CI checks | Runtime/device verification |
+|---|---|---|---|
+| Windows x64 | Inno Setup `.exe` | Build, packaging, silent install/update/uninstall and data-preservation smoke | GUI runtime not verified on a real Windows desktop in CI |
+| Linux x64 | AppImage and `.deb` | Build, package content/desktop-entry checks, launch smoke under Xvfb | Full manual GUI walkthrough not repeated on every package; see checklist |
+| macOS | `.dmg` | Build, DMG mount/content checks, framework and notice checks | Not launched on a real Mac in CI; unsigned and not notarized |
+| Android | `.apk` | Build, native library/notice checks, certificate check | Not installed on a physical device |
+| iOS | Unsigned `.zip` | Unsigned release build and packaging checks | Not signed, archived for distribution or run on a device |
+
+See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) and
+[docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for the remaining owner actions and
+stable-release criteria.
+
+## Documentation
+
+- [Installation guide](docs/INSTALL.md)
+- [Known limitations](docs/KNOWN_LIMITATIONS.md)
+- [Release checklist and signing requirements](docs/RELEASE_CHECKLIST.md)
+- [Development and build guide](docs/DEVELOPMENT.md)
+- [Third-party notices](flutter/THIRD_PARTY_NOTICES.md)
+- [Changelog](CHANGELOG.md)
+- [License](LICENSE)
+
+## License
+
+The project is MIT licensed. Third-party components and fonts keep their own licenses; see
+[flutter/THIRD_PARTY_NOTICES.md](flutter/THIRD_PARTY_NOTICES.md) and the bundled PDFium notices in
+`flutter/third_party/pdfium/`.

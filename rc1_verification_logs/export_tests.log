@@ -1,6 +1,0 @@
-00:00 +0: loading /workspace/chats/955d2d74766072b03b64e402/flutter/test/services/m10_report_export_test.dart
-00:00 +0: report structure, page size, fonts and Azerbaijani glyphs
-00:00 +1: Azerbaijani report text is embedded and extractable
-00:00 +2: report with images, wrong filter and Azerbaijani/symbol/emoji/math note embeds fallback fonts and keeps order
-00:00 +3: report embeds symbol and emoji fallback fonts for notes
-00:00 +4: All tests passed!

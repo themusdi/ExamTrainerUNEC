@@ -1,6 +1,6 @@
-# Third-party notices and licence audit (M10)
+# Third-party notices and licence audit
 
-This file audits the third-party components shipped in Exam Trainer 2.0.0+1 (Flutter). The
+This file lists the third-party components shipped in Exam Trainer 3.0.0+2 (Flutter). The
 project itself is MIT licensed (root `LICENSE`).
 
 ## Runtime Dart/Flutter packages

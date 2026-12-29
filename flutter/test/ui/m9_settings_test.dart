@@ -23,7 +23,7 @@ void main() {
     addTearDown(env.dispose);
     await pumpM8(tester, env, route: AppRoutes.settings);
     expect(find.text(AppStrings.settings), findsWidgets);
-    expect(find.text('Exam Trainer 2.0.0'), findsOneWidget);
+    expect(find.text('Exam Trainer 3.0.0'), findsOneWidget);
     for (final label in [
       AppStrings.settingsAppearance,
       AppStrings.settingsExams,

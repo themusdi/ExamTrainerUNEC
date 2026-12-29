@@ -209,7 +209,7 @@
  },
  "settings": {
   "title": "Settings",
-  "subtitle": "Exam Trainer 2.0.0",
+  "subtitle": "Exam Trainer 3.0.0",
   "defaults": {
    "theme": "light",
    "font_size": 12,

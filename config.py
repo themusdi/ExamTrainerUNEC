@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = 'Exam Trainer'
-APP_VERSION = '2.0.0'
+APP_VERSION = '3.0.0'
 PARSER_VERSION = 1            # bump when PDF parsing changes -> invalidates the parse cache
 
 ROOT = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent

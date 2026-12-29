@@ -18,6 +18,8 @@ permissions:
 env:
   FLUTTER_VERSION: '3.50.4'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  APP_VERSION: '3.0.0'
+  RELEASE_VERSION: '3.0.0-rc1'
 
 jobs:
   test:
@@ -72,30 +74,40 @@ jobs:
       matrix:
         include:
           - name: linux
-            os: ubuntu-latest
+            os: ubuntu-22.04
             command: flutter build linux --release
             artifact_path: build/linux/x64/release/bundle/
             notice_check: python tool/verify_pdfium_notices.py --linux-bundle build/linux/x64/release/bundle
+            upload_name: exam-trainer-linux-packages
+            upload_path: flutter/dist/linux/
           - name: windows
             os: windows-latest
             command: flutter build windows --release
             artifact_path: build/windows/x64/runner/Release/
             notice_check: python tool/verify_pdfium_notices.py --windows-dir build/windows/x64/runner/Release
+            upload_name: exam-trainer-windows-installer
+            upload_path: flutter/dist/windows/
           - name: macos
             os: macos-latest
             command: flutter build macos --release
             artifact_path: build/macos/Build/Products/Release/Exam Trainer.app/
             notice_check: python tool/verify_pdfium_notices.py --macos-app "build/macos/Build/Products/Release/Exam Trainer.app"
+            upload_name: exam-trainer-macos-dmg
+            upload_path: flutter/dist/macos/
           - name: ios
             os: macos-latest
             command: flutter build ios --release --no-codesign
             artifact_path: build/ios/iphoneos/Runner.app/
             notice_check: python tool/verify_pdfium_notices.py --ios-app build/ios/iphoneos/Runner.app
+            upload_name: exam-trainer-ios-unsigned
+            upload_path: flutter/dist/ios/
           - name: android
             os: ubuntu-latest
             command: flutter build apk --release
             artifact_path: build/app/outputs/flutter-apk/app-release.apk
             notice_check: python tool/verify_pdfium_notices.py --apk build/app/outputs/flutter-apk/app-release.apk
+            upload_name: exam-trainer-android
+            upload_path: flutter/build/app/outputs/flutter-apk/app-release.apk
     defaults:
       run:
         working-directory: flutter
@@ -108,9 +120,9 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - name: Install Linux desktop toolchain
+      - name: Install Linux desktop toolchain and packaging helpers
         if: matrix.name == 'linux'
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev desktop-file-utils xvfb xauth openbox libgl1-mesa-dri dbus-x11
       - name: Set up Java
         if: matrix.name == 'android'
         uses: actions/setup-java@v4
@@ -141,6 +153,7 @@ jobs:
               echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
               echo "REQUIRE_RELEASE_SIGNING=1"
             } >> "$GITHUB_ENV"
+            echo "Using configured production Android release signing secrets."
           else
             TEST_STORE="$RUNNER_TEMP/ci-test-release.jks"
             TEST_PASS="$(openssl rand -hex 16)"
@@ -174,29 +187,147 @@ jobs:
           CERT=$("$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk)
           echo "$CERT"
           if echo "$CERT" | grep -q "CN=Android Debug"; then
-            echo "::error::The APK uses the Android Debug certificate; public test builds must not use it."
+            echo "::error::The APK uses the Android Debug certificate; release builds must not use it."
             exit 1
           fi
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "NOTE: This CI APK is signed with an ephemeral CI test key (not production). Do not publish it as production."
+          else
+            echo "NOTE: This CI APK is signed with the configured production release key."
           fi
       - name: Verify artifact, native libraries and bundled notices
         shell: bash
         run: python tool/verify_platform_artifacts.py --platform ${{ matrix.name }} --path "${{ matrix.artifact_path }}"
       - name: Verify bundled PDFium notices
         run: ${{ matrix.notice_check }}
-      - name: Upload build artifact
+
+      - name: Build and verify Linux packages (AppImage and .deb)
+        if: matrix.name == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash packaging/linux/build_linux_packages.sh "${RELEASE_VERSION}"
+          ls -lh dist/linux
+          DEB="dist/linux/exam-trainer_${RELEASE_VERSION}_amd64.deb"
+          APPIMAGE="dist/linux/exam-trainer-${RELEASE_VERSION}-linux-x86_64.AppImage"
+          test -f "$DEB"
+          test -f "$APPIMAGE"
+          echo '=== Debian package metadata ==='
+          dpkg-deb -I "$DEB"
+          echo '=== Debian package key contents ==='
+          dpkg-deb -c "$DEB" | grep -E 'opt/exam-trainer/exam_trainer$|usr/bin/exam-trainer$|usr/share/applications/exam-trainer.desktop$|usr/share/icons/hicolor/512x512/apps/exam-trainer.png$|LICENSE$|THIRD_PARTY_NOTICES.md$'
+          WORK="$(mktemp -d)"
+          trap 'rm -rf "$WORK"' EXIT
+          mkdir -p "$WORK/deb" "$WORK/appimage"
+          dpkg-deb -x "$DEB" "$WORK/deb"
+          test -x "$WORK/deb/opt/exam-trainer/exam_trainer"
+          desktop-file-validate "$WORK/deb/usr/share/applications/exam-trainer.desktop"
+          python tool/verify_platform_artifacts.py --platform linux --path "$WORK/deb/opt/exam-trainer"
+          python tool/verify_pdfium_notices.py --linux-bundle "$WORK/deb/opt/exam-trainer"
+          (
+            cd "$WORK/appimage"
+            "$GITHUB_WORKSPACE/flutter/$APPIMAGE" --appimage-extract >/dev/null
+          )
+          APP_ROOT="$WORK/appimage/squashfs-root"
+          test -x "$APP_ROOT/AppRun"
+          test -f "$APP_ROOT/exam-trainer.desktop"
+          test -f "$APP_ROOT/exam-trainer.png"
+          test -f "$APP_ROOT/.DirIcon" || test -L "$APP_ROOT/.DirIcon"
+          test -x "$APP_ROOT/usr/bin/exam_trainer"
+          desktop-file-validate "$APP_ROOT/exam-trainer.desktop"
+          python tool/verify_platform_artifacts.py --platform linux --path "$APP_ROOT/usr/bin"
+          python tool/verify_pdfium_notices.py --linux-bundle "$APP_ROOT/usr/bin"
+          echo '=== Fresh launch smoke: .deb install tree ==='
+          bash tool/smoke_linux_package.sh "$WORK/deb/opt/exam-trainer/exam_trainer"
+          echo '=== Fresh launch smoke: extracted AppImage AppRun ==='
+          bash tool/smoke_linux_package.sh "$APP_ROOT/AppRun"
+          echo 'Linux packages and launch smoke passed.'
+
+      - name: Build and verify Windows installer
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install innosetup -y --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $found = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*" -Recurse -Filter ISCC.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) { $iscc = $found.FullName }
+          }
+          if (-not (Test-Path $iscc)) { throw 'ISCC.exe not found after installing Inno Setup' }
+          & $iscc "/DMyVersion=$env:RELEASE_VERSION" "/DMyAppVersion=$env:APP_VERSION" "windows\installer\exam-trainer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+          $setup = Get-ChildItem dist\windows\*.exe -File | Select-Object -First 1
+          if (-not $setup) { throw 'Windows installer .exe was not produced' }
+          Write-Host "Installer: $($setup.FullName)"
+          $sha = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
+          Write-Host "Installer SHA-256: $sha"
+          $dataDir = Join-Path $env:APPDATA 'ExamTrainer'
+          New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+          $marker = Join-Path $dataDir 'installer-smoke-marker.txt'
+          Set-Content -Path $marker -Value 'keep-me-across-update-and-uninstall'
+          $installDir = Join-Path $env:RUNNER_TEMP 'ExamTrainerInstall'
+          if (Test-Path $installDir) { Remove-Item -Recurse -Force $installDir }
+          function Install-ExamTrainer {
+            $p = Start-Process -FilePath $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$installDir" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Installer failed with exit code $($p.ExitCode)" }
+          }
+          Install-ExamTrainer
+          $required = @(
+            'exam_trainer.exe',
+            'pdfium.dll',
+            'pdfrx_pdfium_gate.dll',
+            'sqlite3.dll',
+            'data\flutter_assets\assets\licenses\pdfium\LICENSE.pdfium-binaries.txt',
+            'LICENSE',
+            'THIRD_PARTY_NOTICES.md'
+          )
+          foreach ($rel in $required) {
+            $full = Join-Path $installDir $rel
+            if (-not (Test-Path $full)) { throw "Missing installed file: $rel" }
+          }
+          $shortcut = Get-ChildItem -Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Recurse -Filter '*Exam Trainer*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $shortcut) { throw 'Start Menu shortcut was not created' }
+          Write-Host "Start Menu shortcut: $($shortcut.FullName)"
+          if (-not (Test-Path $marker)) { throw 'User data marker missing after install' }
+          Install-ExamTrainer
+          if (-not (Test-Path $marker)) { throw 'User data marker missing after reinstall/update' }
+          $uninstaller = Join-Path $installDir 'unins000.exe'
+          if (-not (Test-Path $uninstaller)) { throw 'Uninstaller was not created' }
+          $u = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "Uninstaller failed with exit code $($u.ExitCode)" }
+          if (Test-Path (Join-Path $installDir 'exam_trainer.exe')) { throw 'Application was not removed by uninstall' }
+          if (Test-Path $shortcut.FullName) { throw 'Start Menu shortcut was not removed by uninstall' }
+          if (-not (Test-Path $marker)) { throw 'Uninstall removed user data; it must be preserved' }
+          Remove-Item $marker -Force -ErrorAction SilentlyContinue
+          if ((Test-Path $dataDir) -and ((Get-ChildItem $dataDir -Force | Measure-Object).Count -eq 0)) { Remove-Item $dataDir -Force }
+          Write-Host 'Windows installer install, update, uninstall and user-data preservation checks passed.'
+
+      - name: Build and verify macOS DMG
+        if: matrix.name == 'macos'
+        shell: bash
+        run: |
+          bash packaging/macos/build_macos_dmg.sh "${RELEASE_VERSION}"
+          ls -lh dist/macos
+
+      - name: Package iOS release build artifact
+        if: matrix.name == 'ios'
+        shell: bash
+        run: |
+          bash packaging/ios/package_ios.sh "${RELEASE_VERSION}"
+          ls -lh dist/ios
+          echo "NOTE: unsigned iOS build artifact only; App Store/TestFlight signing requires Apple owner credentials."
+
+      - name: Upload packaged artifact
         uses: actions/upload-artifact@v4
         with:
-          name: exam-trainer-${{ matrix.name }}
-          # `uses` steps do not inherit defaults.run.working-directory, so
-          # resolve artifact paths relative to the repository root.
-          path: flutter/${{ matrix.artifact_path }}
+          name: ${{ matrix.upload_name }}
+          path: ${{ matrix.upload_path }}
           if-no-files-found: error
           retention-days: 14
 
   release:
-    name: publish RC1 GitHub prerelease
+    name: publish v3.0.0-rc1 GitHub prerelease
     if: github.event_name == 'push' && github.ref == 'refs/heads/release/2.0.0-rc1'
     needs: [test, build]
     runs-on: ubuntu-latest
@@ -204,111 +335,149 @@ jobs:
       contents: write
       actions: read
     steps:
-      - name: Download Linux test build
+      - name: Download Windows installer
         uses: actions/download-artifact@v4
         with:
-          name: exam-trainer-linux
+          name: exam-trainer-windows-installer
+          path: release/windows
+      - name: Download Linux packages
+        uses: actions/download-artifact@v4
+        with:
+          name: exam-trainer-linux-packages
           path: release/linux
-      - name: Download Android test build
+      - name: Download macOS DMG
+        uses: actions/download-artifact@v4
+        with:
+          name: exam-trainer-macos-dmg
+          path: release/macos
+      - name: Download Android APK
         uses: actions/download-artifact@v4
         with:
           name: exam-trainer-android
           path: release/android
+      - name: Download iOS unsigned build
+        uses: actions/download-artifact@v4
+        with:
+          name: exam-trainer-ios-unsigned
+          path: release/ios
+      - name: Detect Android signing mode
+        id: android_signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "mode=production" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=ci-test" >> "$GITHUB_OUTPUT"
+          fi
       - name: Package release assets and checksums
         run: |
           set -euo pipefail
+          V="${RELEASE_VERSION}"
           mkdir -p release/assets
-          BUNDLE_DIR=release/linux
-          if [ -f "$BUNDLE_DIR/bundle/exam_trainer" ]; then
-            BUNDLE_DIR="$BUNDLE_DIR/bundle"
-          fi
-          test -f "$BUNDLE_DIR/exam_trainer"
-          chmod +x "$BUNDLE_DIR/exam_trainer" "$BUNDLE_DIR"/lib/*.so
-          tar -C "$BUNDLE_DIR" -czf release/assets/exam-trainer-linux-x64-2.0.0-rc1.tar.gz .
-          APK=$(find release/android -name app-release.apk -type f | head -1)
+          cp "release/linux/exam-trainer-${V}-linux-x86_64.AppImage" release/assets/
+          cp "release/linux/exam-trainer_${V}_amd64.deb" release/assets/
+          cp "release/windows/exam-trainer-${V}-windows-x64-setup.exe" release/assets/
+          cp "release/macos/exam-trainer-${V}-macos.dmg" release/assets/
+          cp "release/ios/exam-trainer-${V}-ios-unsigned.zip" release/assets/
+          APK=$(find release/android -name '*.apk' -type f | head -1)
           test -n "$APK"
-          cp "$APK" release/assets/exam-trainer-android-2.0.0-rc1.apk
+          cp "$APK" "release/assets/exam-trainer-${V}-android.apk"
           cd release/assets
-          sha256sum exam-trainer-linux-x64-2.0.0-rc1.tar.gz exam-trainer-android-2.0.0-rc1.apk > SHA256SUMS.txt
+          sha256sum exam-trainer-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Write prerelease notes
+        env:
+          ANDROID_SIGNING_MODE: ${{ steps.android_signing.outputs.mode }}
         run: |
+          set -euo pipefail
+          V="${RELEASE_VERSION}"
           cat > release/release-body.md <<'EOF'
-          # Exam Trainer 2.0.0 RC1 - public testing version
+          # Exam Trainer 3.0.0 RC1 - installers for public testing
 
           **This is a pre-release for public testing, not a stable release.** Use only disposable test
-          data. Do not use it as your only copy of important data.
+          data and keep backups. The historical `v2.0.0-rc1` release is unchanged.
 
-          ## What is included
+          ## Included installers and artifacts
 
-          - `exam-trainer-linux-x64-2.0.0-rc1.tar.gz` - Linux x64 desktop release bundle, built by
-            GitHub Actions. Extract it, keep the `lib/` and `data/` folders next to
-            `exam_trainer`, run `chmod +x exam_trainer` if needed, then run `./exam_trainer`.
-            It is unsigned and needs a GTK 3/X11 desktop with
-            glibc 2.34 or newer.
-          - `exam-trainer-android-2.0.0-rc1.apk` - Android release APK, built by GitHub Actions.
-            Install it on a test device with `adb install -r exam-trainer-android-2.0.0-rc1.apk`
-            or by opening the APK on the device (allow installation from that file manager).
-            `minSdk` is 24 (Android 7.0+); ABIs are `arm64-v8a`, `armeabi-v7a` and `x86_64`.
-          - `SHA256SUMS.txt` - SHA-256 checksums for both files. Verify them before installation
-            (`sha256sum -c SHA256SUMS.txt` on Linux; use `Get-FileHash` on Windows).
+          - `exam-trainer-3.0.0-rc1-windows-x64-setup.exe` - Windows x64 Inno Setup installer.
+            Installs per-user by default, creates Start Menu (and optional Desktop) shortcuts, and
+            includes the application, PDFium, SQLite, gate DLLs, fonts and notices. It is unsigned, so
+            SmartScreen may warn. Uninstall removes the app and preserves `%APPDATA%\ExamTrainer`.
+          - `exam-trainer-3.0.0-rc1-linux-x86_64.AppImage` - Linux x64 AppImage bundle. Make it
+            executable and run it; FUSE is needed, or use `--appimage-extract-and-run`. It needs a
+            GTK 3/X11 desktop.
+          - `exam-trainer_3.0.0-rc1_amd64.deb` - Debian/Ubuntu amd64 package. Install with
+            `sudo apt install ./exam-trainer_3.0.0-rc1_amd64.deb`. Includes `/opt/exam-trainer`,
+            a launcher, desktop entry, icon and notices; user data in `~/.local/share/ExamTrainer`
+            is preserved on removal.
+          - `exam-trainer-3.0.0-rc1-macos.dmg` - macOS 12+ DMG with `Exam Trainer.app` and an
+            Applications shortcut. It is unsigned and **not notarized**; Gatekeeper warnings are
+            expected until the owner signs and notarizes it.
+          - `exam-trainer-3.0.0-rc1-android.apk` - Android 7.0+ release APK. See the signing warning
+            below.
+          - `exam-trainer-3.0.0-rc1-ios-unsigned.zip` - unsigned iOS release build for inspection
+            and archival only. It is **not installable** through TestFlight/the App Store and is not
+            App Store ready.
+          - `SHA256SUMS.txt` - SHA-256 checksums for all attached assets.
 
-          ## Android signing warning
+          No Flutter, Dart, Python, pip, PDFium or SQLite installation is needed by users.
 
-          The Android APK is signed with an ephemeral CI test key generated in the GitHub Actions
-          run. It is **not** signed with the Android Debug certificate and it is **not** signed with
-          a production key. It cannot be published to a store and cannot be upgraded in place by a
-          production-signed build. The test key is not saved in the repository or in the artifact.
-          Verify the certificate with
-          `apksigner verify --print-certs exam-trainer-android-2.0.0-rc1.apk` and expect
+          ## Android signing
+
+          EOF
+          if [ "$ANDROID_SIGNING_MODE" = "production" ]; then
+            cat >> release/release-body.md <<'EOF'
+          This APK is signed with the configured production Android release key. Store upload still
+          requires the owner's Play Console metadata and a physical-device test.
+          EOF
+          else
+            cat >> release/release-body.md <<'EOF'
+          **No Android production signing secrets are configured for this run.** The APK is signed
+          with an ephemeral CI test key generated in GitHub Actions. It is not Android Debug-signed
+          and not production-signed. It cannot be published to a store and cannot be upgraded in
+          place by a production-signed build. The test key is not saved in the repository or artifact.
+          Verify with `apksigner verify --print-certs exam-trainer-3.0.0-rc1-android.apk` and expect
           `CN=Exam Trainer CI Test Key, O=Exam Trainer`.
+          EOF
+          fi
+          cat >> release/release-body.md <<'EOF'
 
-          ## Automated verification
+          ## Data and safety
 
-          This release is created only after the GitHub Actions run passes: Flutter formatting,
-          analysis, Flutter tests (Python cross-runtime tests required), Python reference tests,
-          release builds for Linux x64, Windows x64, macOS, iOS (`--no-codesign`) and Android,
-          native PDFium/sqlite library checks, bundled notice checks and Android certificate checks.
-          Build success does not prove runtime or device behavior. Only Linux and Android test
-          builds are attached here; Windows, macOS and iOS binaries are not published because they
-          are unsigned and not runtime-verified on real machines/devices.
+          Installers do not include or replace user data. Data locations: Windows
+          `%APPDATA%\ExamTrainer`, Linux `$XDG_DATA_HOME/ExamTrainer` or
+          `~/.local/share/ExamTrainer`, macOS `~/Library/Application Support/ExamTrainer`.
+          Updates and uninstall preserve these folders. Use a permitted PDF or the synthetic
+          `flutter/test/fixtures/pdf/sample_40.pdf` for testing; no real UNEC PDF is redistributed.
 
-          ## Test files and data
+          ## Verification and documentation
 
-          Use synthetic test PDFs from the repository, for example
-          [`flutter/test/fixtures/pdf/sample_40.pdf`](https://github.com/themusdi/ExamTrainerUNEC/blob/release/2.0.0-rc1/flutter/test/fixtures/pdf/sample_40.pdf).
-          The real UNEC exam PDF and its derived reference dump are **not redistributed** in this
-          public release branch. Use the real file only if you have permission and a local copy.
+          This release is created only after the GitHub Actions run passes: formatting, analysis,
+          Flutter tests (Python cross-runtime tests required), Python reference tests, release
+          builds for Linux/Windows/macOS/iOS/Android, native-library and PDFium-notice checks,
+          Linux package content and Xvfb launch smoke checks, Windows silent install/update/uninstall
+          and data-preservation checks, macOS DMG mount/content checks, Android certificate checks
+          and SHA-256 generation. Build and packaging checks do not prove every runtime flow.
 
-          ## Links
+          - [Installation guide](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/docs/INSTALL.md)
+          - [Known limitations and owner actions](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/docs/KNOWN_LIMITATIONS.md)
+          - [Release checklist and signing requirements](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/docs/RELEASE_CHECKLIST.md)
+          - [Changelog](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/CHANGELOG.md)
+          - [Report a problem](https://github.com/themusdi/ExamTrainerUNEC/issues)
 
-          - [Release QA checklist](https://github.com/themusdi/ExamTrainerUNEC/blob/release/2.0.0-rc1/RELEASE_QA_CHECKLIST.md)
-          - [Android manual QA guide](https://github.com/themusdi/ExamTrainerUNEC/blob/release/2.0.0-rc1/ANDROID_MANUAL_QA.md)
-          - [RC1 final verification report](https://github.com/themusdi/ExamTrainerUNEC/blob/release/2.0.0-rc1/RC1_FINAL_VERIFICATION_REPORT.md)
-          - [Release blocker register](https://github.com/themusdi/ExamTrainerUNEC/blob/release/2.0.0-rc1/RELEASE_BLOCKERS.md)
-          - [Report a problem in GitHub Issues](https://github.com/themusdi/ExamTrainerUNEC/issues)
+          ## Known limitations
 
-          ## Known limitations and unresolved blockers
+          - Windows/macOS installers are unsigned; macOS is not notarized.
+          - Android production signing and iOS App Store/TestFlight signing require owner credentials
+            and real-device testing.
+          - Physical Android/iOS device runs, clean-machine Windows/macOS GUI and full desktop
+            environment checks, additional real UNEC PDF corpus validation, PDF export device/viewer
+            checks and real-device data migration/power-loss tests remain open.
+          - Linux packages require a GTK 3/X11 desktop and glibc 2.35+ (built on Ubuntu 22.04).
 
-          - Additional real UNEC PDF corpus validation is still required: only one real UNEC PDF
-            baseline was available. The public CI suite skips that private-fixture baseline test.
-          - Physical Android device testing has **not** been performed. Run `ANDROID_MANUAL_QA.md`
-            on a disposable device and report results.
-          - Production signing, store metadata, installers, Apple notarization and Windows
-            Authenticode signing are not done.
-          - Windows, macOS and iOS builds are compiled by CI but have no runtime/device
-            verification and no signed distributable attached.
-          - Native desktop file pickers, normal GPU/Wayland desktops and clean older Linux distros
-            are not verified; the Linux test VM's native picker was blocked by its sysroot.
-          - PDF export has tested symbol/emoji/math fallback fonts, but real-device save/viewer and
-            exotic-glyph checks remain; page breaks differ from the Python reference exporter and
-            pixel parity is not claimed.
-          - Real-device Python data-folder upgrade and power-loss recovery tests remain.
-          - Linux bundle requires glibc 2.34+ and a GTK 3/X11 runtime; no AppImage/.deb/Flatpak is
-            provided.
           EOF
           {
-            echo
             echo '## SHA-256 checksums'
             echo
             echo '```'
@@ -321,17 +490,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v2.0.0-rc1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release v2.0.0-rc1 already exists; skipping creation."
+          set -euo pipefail
+          if gh release view "v${RELEASE_VERSION}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v${RELEASE_VERSION} already exists; skipping creation to preserve it."
             exit 0
           fi
-          gh release create v2.0.0-rc1 \
-            release/assets/exam-trainer-linux-x64-2.0.0-rc1.tar.gz \
-            release/assets/exam-trainer-android-2.0.0-rc1.apk \
+          gh release create "v${RELEASE_VERSION}" \
+            release/assets/exam-trainer-* \
             release/assets/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Exam Trainer 2.0.0 RC1 - public testing" \
+            --title "Exam Trainer 3.0.0 RC1 - installers for public testing" \
             --notes-file release/release-body.md \
             --prerelease \
             --latest=false

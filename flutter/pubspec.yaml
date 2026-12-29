@@ -2,9 +2,9 @@ name: exam_trainer
 description: "Exam Trainer - practise multiple-choice exams from your own PDF files."
 publish_to: 'none'
 
-# Version of the Flutter rewrite. The Python app is 2.0.0; the rewrite keeps the same
-# feature set before its own version is bumped.
-version: 2.0.0+1
+# Product version 3.0.0; build number 2 keeps Android versionCode and Apple
+# build number monotonic above the historical 2.0.0+1 RC1 build.
+version: 3.0.0+2
 
 environment:
   sdk: ^3.14.4
