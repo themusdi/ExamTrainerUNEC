@@ -329,7 +329,7 @@ jobs:
           retention-days: 14
 
   release:
-    name: publish v3.0.0-rc1 GitHub prerelease
+    name: publish or refresh v3.0.0-rc1 GitHub prerelease
     if: github.event_name == 'push' && github.ref == 'refs/heads/release/2.0.0-rc1'
     needs: [test, build]
     runs-on: ubuntu-latest
@@ -386,7 +386,9 @@ jobs:
           test -n "$APK"
           cp "$APK" "release/assets/exam-trainer-${V}-android.apk"
           cd release/assets
-          sha256sum exam-trainer-* > SHA256SUMS.txt
+          # Include the Debian package too: its filename uses an underscore after
+          # "exam-trainer", so the hyphen-only glob above would miss it.
+          sha256sum exam-trainer-* exam-trainer_*.deb > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Write prerelease notes
         env:
@@ -488,18 +490,23 @@ jobs:
             echo
             echo "CI run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           } >> release/release-body.md
-      - name: Publish GitHub prerelease
+      - name: Publish or refresh GitHub prerelease assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view "v${RELEASE_VERSION}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release v${RELEASE_VERSION} already exists; skipping creation to preserve it."
+          TAG="v${RELEASE_VERSION}"
+          ASSETS=(release/assets/exam-trainer-* release/assets/exam-trainer_*.deb release/assets/SHA256SUMS.txt)
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Only refresh this candidate prerelease when a rerun produces fresh
+            # artifacts or checksums. Historical tags (v2.0.0-rc1) are never touched.
+            echo "Release $TAG already exists; refreshing its assets and notes from this verified run."
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file release/release-body.md
+            gh release upload "$TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY" --clobber
             exit 0
           fi
-          gh release create "v${RELEASE_VERSION}" \
-            release/assets/exam-trainer-* \
-            release/assets/SHA256SUMS.txt \
+          gh release create "$TAG" \
+            "${ASSETS[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Exam Trainer 3.0.0 RC1 - installers for public testing" \
