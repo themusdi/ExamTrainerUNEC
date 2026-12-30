@@ -126,11 +126,15 @@ EOF
 chmod 0755 "$APPDIR/AppRun"
 
 APPIMAGETOOL="${APPIMAGETOOL:-$WORK/appimagetool-x86_64.AppImage}"
+APPIMAGETOOL_URL="${APPIMAGETOOL_URL:-https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage}"
+# The upstream continuous asset can change; fail closed unless the exact
+# reviewed tool binary matches. Update this hash deliberately with a new audit.
+APPIMAGETOOL_SHA256="${APPIMAGETOOL_SHA256:-b90f4a8b18967545fda78a445b27680a1642f1ef9488ced28b65398f2be7add2}"
 if [ ! -x "$APPIMAGETOOL" ]; then
-  curl -fsSL -o "$APPIMAGETOOL" \
-    "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage"
+  curl -fsSL -o "$APPIMAGETOOL" "$APPIMAGETOOL_URL"
   chmod +x "$APPIMAGETOOL"
 fi
+echo "$APPIMAGETOOL_SHA256  $APPIMAGETOOL" | sha256sum -c -
 APP_OUT="$OUT/exam-trainer-${VERSION}-linux-x86_64.AppImage"
 APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$APPIMAGETOOL" --no-appstream "$APPDIR" "$APP_OUT"
 chmod 0755 "$APP_OUT"
