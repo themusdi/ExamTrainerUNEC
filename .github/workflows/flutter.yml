@@ -170,8 +170,7 @@ jobs:
           flutter build ios --release --no-codesign 2>&1 | tee /tmp/ios_build.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
-            echo "::error::iOS build failed"
-            grep -iE 'error|exception|failed' /tmp/ios_build.log | tail -30
+            echo "::error::iOS build failed: $(tail -25 /tmp/ios_build.log | tr '\n' ' ')"
             exit "$status"
           fi
       - name: Verify Android signing certificate
