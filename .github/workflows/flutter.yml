@@ -2,7 +2,7 @@ name: flutter
 
 on:
   push:
-    branches: [main, 'release/**']
+    branches: [main]
     paths:
       - 'flutter/**'
       - '.github/workflows/flutter.yml'
@@ -15,11 +15,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: flutter-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   FLUTTER_VERSION: '3.50.4'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
   APP_VERSION: '3.0.0'
-  RELEASE_VERSION: '3.0.0-rc1'
+  # Validation builds are never releases. Use a non-release label so test
+  # artifacts cannot be mistaken for v3.0.0 or the frozen v3.0.0-rc1.
+  RELEASE_VERSION: '3.0.0-ci'
 
 jobs:
   test:
@@ -31,9 +37,9 @@ jobs:
         working-directory: flutter
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@395322a6cded4e9ed503aebd4cc1965625f8e59a # v2.20.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -41,7 +47,7 @@ jobs:
       - name: Install Linux toolchain and Python test helpers
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev python3-tk fonts-dejavu-core
       - name: Set up Python for cross-runtime database tests
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
       - name: Install Python reference test dependencies
@@ -113,9 +119,9 @@ jobs:
         working-directory: flutter
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@395322a6cded4e9ed503aebd4cc1965625f8e59a # v2.20.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -125,58 +131,39 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev desktop-file-utils xvfb xauth openbox libgl1-mesa-dri dbus-x11
       - name: Set up Java
         if: matrix.name == 'android'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: temurin
           java-version: '17'
       - name: Set up Python for verification scripts
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
       - name: Install Dart dependencies
         run: flutter pub get
-      - name: Configure Android release signing (optional secrets, else ephemeral test key)
+      - name: Configure Android CI test signing (no production secrets in PR workflow)
         if: matrix.name == 'android'
         shell: bash
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            {
-              echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks"
-              echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
-              echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
-              echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
-              echo "REQUIRE_RELEASE_SIGNING=1"
-            } >> "$GITHUB_ENV"
-            echo "Using configured production Android release signing secrets."
-          else
-            TEST_STORE="$RUNNER_TEMP/ci-test-release.jks"
-            TEST_PASS="$(openssl rand -hex 16)"
-            keytool -genkeypair -noprompt -keystore "$TEST_STORE" -storetype PKCS12 \
-              -storepass "$TEST_PASS" -keypass "$TEST_PASS" -alias ci-test \
-              -keyalg RSA -keysize 2048 -validity 30 \
-              -dname "CN=Exam Trainer CI Test Key, O=Exam Trainer"
-            {
-              echo "ANDROID_KEYSTORE_PATH=$TEST_STORE"
-              echo "ANDROID_KEYSTORE_PASSWORD=$TEST_PASS"
-              echo "ANDROID_KEY_ALIAS=ci-test"
-              echo "ANDROID_KEY_PASSWORD=$TEST_PASS"
-              echo "REQUIRE_RELEASE_SIGNING=1"
-            } >> "$GITHUB_ENV"
-            echo "::warning::No Android release keystore secrets configured; using an ephemeral CI test key. The APK is test-only and is not production-signed."
-          fi
+          TEST_STORE="$RUNNER_TEMP/ci-test-release.jks"
+          TEST_PASS="$(openssl rand -hex 16)"
+          keytool -genkeypair -noprompt -keystore "$TEST_STORE" -storetype PKCS12 \
+            -storepass "$TEST_PASS" -keypass "$TEST_PASS" -alias ci-test \
+            -keyalg RSA -keysize 2048 -validity 30 \
+            -dname "CN=Exam Trainer CI Test Key, O=Exam Trainer"
+          {
+            echo "ANDROID_KEYSTORE_PATH=$TEST_STORE"
+            echo "ANDROID_KEYSTORE_PASSWORD=$TEST_PASS"
+            echo "ANDROID_KEY_ALIAS=ci-test"
+            echo "ANDROID_KEY_PASSWORD=$TEST_PASS"
+            echo "REQUIRE_RELEASE_SIGNING=1"
+          } >> "$GITHUB_ENV"
+          echo "::warning::Validation builds use an ephemeral CI test key. This APK is test-only and is not production-signed."
       - name: Build
         run: ${{ matrix.command }}
       - name: Verify Android signing certificate
         if: matrix.name == 'android'
         shell: bash
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           APKSIGNER=$(find "$SDK/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -1)
@@ -190,11 +177,11 @@ jobs:
             echo "::error::The APK uses the Android Debug certificate; release builds must not use it."
             exit 1
           fi
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "NOTE: This CI APK is signed with an ephemeral CI test key (not production). Do not publish it as production."
-          else
-            echo "NOTE: This CI APK is signed with the configured production release key."
+          if ! echo "$CERT" | grep -q "CN=Exam Trainer CI Test Key"; then
+            echo "::error::Validation APK is not signed with the expected ephemeral CI test key."
+            exit 1
           fi
+          echo "NOTE: This CI APK is signed with an ephemeral CI test key (not production). Do not publish it as production."
       - name: Verify artifact, native libraries and bundled notices
         shell: bash
         run: python tool/verify_platform_artifacts.py --platform ${{ matrix.name }} --path "${{ matrix.artifact_path }}"
@@ -312,7 +299,7 @@ jobs:
           bash packaging/macos/build_macos_dmg.sh "${RELEASE_VERSION}"
           ls -lh dist/macos
 
-      - name: Package iOS release build artifact
+      - name: Package iOS unsigned build artifact
         if: matrix.name == 'ios'
         shell: bash
         run: |
@@ -321,195 +308,9 @@ jobs:
           echo "NOTE: unsigned iOS build artifact only; App Store/TestFlight signing requires Apple owner credentials."
 
       - name: Upload packaged artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ matrix.upload_name }}
           path: ${{ matrix.upload_path }}
           if-no-files-found: error
           retention-days: 14
-
-  release:
-    name: publish or refresh v3.0.0-rc1 GitHub prerelease
-    if: github.event_name == 'push' && github.ref == 'refs/heads/release/2.0.0-rc1'
-    needs: [test, build]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - name: Download Windows installer
-        uses: actions/download-artifact@v4
-        with:
-          name: exam-trainer-windows-installer
-          path: release/windows
-      - name: Download Linux packages
-        uses: actions/download-artifact@v4
-        with:
-          name: exam-trainer-linux-packages
-          path: release/linux
-      - name: Download macOS DMG
-        uses: actions/download-artifact@v4
-        with:
-          name: exam-trainer-macos-dmg
-          path: release/macos
-      - name: Download Android APK
-        uses: actions/download-artifact@v4
-        with:
-          name: exam-trainer-android
-          path: release/android
-      - name: Download iOS unsigned build
-        uses: actions/download-artifact@v4
-        with:
-          name: exam-trainer-ios-unsigned
-          path: release/ios
-      - name: Detect Android signing mode
-        id: android_signing
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "mode=production" >> "$GITHUB_OUTPUT"
-          else
-            echo "mode=ci-test" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Package release assets and checksums
-        run: |
-          set -euo pipefail
-          V="${RELEASE_VERSION}"
-          mkdir -p release/assets
-          cp "release/linux/exam-trainer-${V}-linux-x86_64.AppImage" release/assets/
-          cp "release/linux/exam-trainer_${V}_amd64.deb" release/assets/
-          cp "release/windows/exam-trainer-${V}-windows-x64-setup.exe" release/assets/
-          cp "release/macos/exam-trainer-${V}-macos.dmg" release/assets/
-          cp "release/ios/exam-trainer-${V}-ios-unsigned.zip" release/assets/
-          APK=$(find release/android -name '*.apk' -type f | head -1)
-          test -n "$APK"
-          cp "$APK" "release/assets/exam-trainer-${V}-android.apk"
-          cd release/assets
-          # Include the Debian package too: its filename uses an underscore after
-          # "exam-trainer", so the hyphen-only glob above would miss it.
-          sha256sum exam-trainer-* exam-trainer_*.deb > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-      - name: Write prerelease notes
-        env:
-          ANDROID_SIGNING_MODE: ${{ steps.android_signing.outputs.mode }}
-        run: |
-          set -euo pipefail
-          V="${RELEASE_VERSION}"
-          cat > release/release-body.md <<'EOF'
-          # Exam Trainer 3.0.0 RC1 - installers for public testing
-
-          **This is a pre-release for public testing, not a stable release.** Use only disposable test
-          data and keep backups. The historical `v2.0.0-rc1` release is unchanged.
-
-          ## Included installers and artifacts
-
-          - `exam-trainer-3.0.0-rc1-windows-x64-setup.exe` - Windows x64 Inno Setup installer.
-            Installs per-user by default, creates Start Menu (and optional Desktop) shortcuts, and
-            includes the application, PDFium, SQLite, gate DLLs, fonts and notices. It is unsigned, so
-            SmartScreen may warn. Uninstall removes the app and preserves `%APPDATA%\ExamTrainer`.
-          - `exam-trainer-3.0.0-rc1-linux-x86_64.AppImage` - Linux x64 AppImage bundle. Make it
-            executable and run it; FUSE is needed, or use `--appimage-extract-and-run`. It needs a
-            GTK 3/X11 desktop.
-          - `exam-trainer_3.0.0-rc1_amd64.deb` - Debian/Ubuntu amd64 package. Install with
-            `sudo apt install ./exam-trainer_3.0.0-rc1_amd64.deb`. Includes `/opt/exam-trainer`,
-            a launcher, desktop entry, icon and notices; user data in `~/.local/share/ExamTrainer`
-            is preserved on removal.
-          - `exam-trainer-3.0.0-rc1-macos.dmg` - macOS 12+ DMG with `Exam Trainer.app` and an
-            Applications shortcut. It is unsigned and **not notarized**; Gatekeeper warnings are
-            expected until the owner signs and notarizes it.
-          - `exam-trainer-3.0.0-rc1-android.apk` - Android 7.0+ release APK. See the signing warning
-            below.
-          - `exam-trainer-3.0.0-rc1-ios-unsigned.zip` - unsigned iOS release build for inspection
-            and archival only. It is **not installable** through TestFlight/the App Store and is not
-            App Store ready.
-          - `SHA256SUMS.txt` - SHA-256 checksums for all attached assets.
-
-          No Flutter, Dart, Python, pip, PDFium or SQLite installation is needed by users.
-
-          ## Android signing
-
-          EOF
-          if [ "$ANDROID_SIGNING_MODE" = "production" ]; then
-            cat >> release/release-body.md <<'EOF'
-          This APK is signed with the configured production Android release key. Store upload still
-          requires the owner's Play Console metadata and a physical-device test.
-          EOF
-          else
-            cat >> release/release-body.md <<'EOF'
-          **No Android production signing secrets are configured for this run.** The APK is signed
-          with an ephemeral CI test key generated in GitHub Actions. It is not Android Debug-signed
-          and not production-signed. It cannot be published to a store and cannot be upgraded in
-          place by a production-signed build. The test key is not saved in the repository or artifact.
-          Verify with `apksigner verify --print-certs exam-trainer-3.0.0-rc1-android.apk` and expect
-          `CN=Exam Trainer CI Test Key, O=Exam Trainer`.
-          EOF
-          fi
-          cat >> release/release-body.md <<'EOF'
-
-          ## Data and safety
-
-          Installers do not include or replace user data. Data locations: Windows
-          `%APPDATA%\ExamTrainer`, Linux `$XDG_DATA_HOME/ExamTrainer` or
-          `~/.local/share/ExamTrainer`, macOS `~/Library/Application Support/ExamTrainer`.
-          Updates and uninstall preserve these folders. Use a permitted PDF or the synthetic
-          `flutter/test/fixtures/pdf/sample_40.pdf` for testing; no real UNEC PDF is redistributed.
-
-          ## Verification and documentation
-
-          This release is created only after the GitHub Actions run passes: formatting, analysis,
-          Flutter tests (Python cross-runtime tests required), Python reference tests, release
-          builds for Linux/Windows/macOS/iOS/Android, native-library and PDFium-notice checks,
-          Linux package content and Xvfb launch smoke checks, Windows silent install/update/uninstall
-          and data-preservation checks, macOS DMG mount/content checks, Android certificate checks
-          and SHA-256 generation. Build and packaging checks do not prove every runtime flow.
-
-          - [Installation guide](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/docs/INSTALL.md)
-          - [Known limitations and owner actions](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/docs/KNOWN_LIMITATIONS.md)
-          - [Development and build guide](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/docs/DEVELOPMENT.md)
-          - [Changelog](https://github.com/themusdi/ExamTrainerUNEC/blob/v3.0.0-rc1/CHANGELOG.md)
-          - [Report a problem](https://github.com/themusdi/ExamTrainerUNEC/issues)
-
-          ## Known limitations
-
-          - Windows/macOS installers are unsigned; macOS is not notarized.
-          - Android production signing and iOS App Store/TestFlight signing require owner credentials
-            and real-device testing.
-          - Physical Android/iOS device runs, clean-machine Windows/macOS GUI and full desktop
-            environment checks, additional real UNEC PDF corpus validation, PDF export device/viewer
-            checks and real-device data migration/power-loss tests remain open.
-          - Linux packages require a GTK 3/X11 desktop and glibc 2.35+ (built on Ubuntu 22.04).
-
-          EOF
-          {
-            echo '## SHA-256 checksums'
-            echo
-            echo '```'
-            cat release/assets/SHA256SUMS.txt
-            echo '```'
-            echo
-            echo "CI run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          } >> release/release-body.md
-      - name: Publish or refresh GitHub prerelease assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TAG="v${RELEASE_VERSION}"
-          ASSETS=(release/assets/exam-trainer-* release/assets/exam-trainer_*.deb release/assets/SHA256SUMS.txt)
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            # Only refresh this candidate prerelease when a rerun produces fresh
-            # artifacts or checksums. Historical tags (v2.0.0-rc1) are never touched.
-            echo "Release $TAG already exists; refreshing its assets and notes from this verified run."
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file release/release-body.md
-            gh release upload "$TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY" --clobber
-            exit 0
-          fi
-          gh release create "$TAG" \
-            "${ASSETS[@]}" \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
-            --title "Exam Trainer 3.0.0 RC1 - installers for public testing" \
-            --notes-file release/release-body.md \
-            --prerelease \
-            --latest=false
