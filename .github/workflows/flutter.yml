@@ -142,6 +142,13 @@ jobs:
           python-version: '3.12'
       - name: Install Dart dependencies
         run: flutter pub get
+      - name: Select latest Xcode
+        if: matrix.name == 'macos' || matrix.name == 'ios'
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
       - name: Configure Android CI test signing (no production secrets in PR workflow)
         if: matrix.name == 'android'
         shell: bash
