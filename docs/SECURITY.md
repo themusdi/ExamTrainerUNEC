@@ -14,8 +14,9 @@ Exam Trainer is a local-first study application. The shipped Flutter application
 - writes exports (PDF, CSV, JSON) only to paths chosen by the user or to the app's documents
   folder when a platform save dialog is unavailable;
 - has no analytics, telemetry, advertising, remote logging, or cloud sync;
-- does not request the Android `INTERNET` permission in the main manifest (debug/profile
-  manifests retain it only for Flutter development tooling);
+- requests the Android `INTERNET` permission only for the mobile Superwall SDK; the app
+  remains local-first and has no analytics, telemetry, advertising, remote logging, or cloud
+  sync of its own. Debug/profile manifests retain the permission for Flutter tooling;
 - keeps user data in the per-user folders documented in [INSTALL.md](INSTALL.md). Uninstallers
   and package removal do not delete user data.
 
