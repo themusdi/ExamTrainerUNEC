@@ -13,7 +13,21 @@ class CsvExporter {
   /// Quoting rule of Python's excel dialect: quote only when needed, double
   /// embedded quotes.
   static String field(Object? value) {
+    // Neutralise spreadsheet formula injection in text cells.
+    if (value is String && value.isNotEmpty) {
+      final stripped = value.replaceFirst(RegExp(r'^[ \t\r\n]+'), '');
+      final first = value.codeUnitAt(0);
+      if (first == 0x09 ||
+          first == 0x0D ||
+          (stripped.isNotEmpty && '=+-@'.contains(stripped[0]))) {
+        return _quote("'$value");
+      }
+    }
     final text = value?.toString() ?? '';
+    return _quote(text);
+  }
+
+  static String _quote(String text) {
     if (text.contains(',') ||
         text.contains('"') ||
         text.contains('\n') ||

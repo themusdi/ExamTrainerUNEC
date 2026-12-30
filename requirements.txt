@@ -1,3 +1,6 @@
-pdfplumber>=0.10
-pypdfium2>=4.0
-Pillow>=10.1
+# Pinned direct runtime dependencies for the Python reference app.
+# Pillow 13.0.0 resolves all advisories with available fixes (OSV, 2026-12).
+# GHSA-rr9w-vmjp-9cg9 has no fixed release yet and is not reached by ImageMath.
+pdfplumber==0.11.11
+pypdfium2==5.16.1
+Pillow==13.0.0

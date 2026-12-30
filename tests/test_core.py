@@ -1,4 +1,5 @@
 """Automated tests for everything that has no GUI. Run:  python -m unittest discover -s tests -v"""
+import csv
 import json
 import os
 import sys
@@ -11,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import exam_stats
 import export
+import pdf_parser
 import revision
 from database import Database
 from exam_engine import ExamConfig, Session, build_pool, retry_config
@@ -82,6 +84,13 @@ class TestParsing(Base):
     def test_ranges(self):
         self.assertEqual(parse_ranges('1,5-7,99', set(range(1, 11)))[0], [1, 5, 6, 7])
         self.assertEqual(parse_ranges('50-60', set(range(1, 11)))[1], ['50-60'])
+
+    def test_cache_path_rejects_non_sha256(self):
+        good = 'a' * 64
+        self.assertEqual(pdf_parser._cache_path(self.tmp, good).name, f'{good}.v1.json.gz')
+        for bad in ('abc', '../evil', 'a' * 63, 'g' * 64, ''):
+            with self.assertRaises(ValueError):
+                pdf_parser._cache_path(self.tmp, bad)
 
 
 class TestEngine(Base):
@@ -356,6 +365,19 @@ class TestStatsAndExport(Base):
         txt = export.results_text(s, 'Sample')
         self.assertIn('Score:', txt)
         self.assertEqual(export.numbers_text([5, 2, 9]), '2,5,9')
+
+    def test_csv_formula_injection_neutralized(self):
+        for raw in ('=1+1', '+SUM(A1)', '-2+3', '@SUM(A1)', '\t=1+1', ' =1+1'):
+            self.assertEqual(export._csv_cell(raw), "'" + raw)
+        self.assertEqual(export._csv_cell('plain'), 'plain')
+        self.assertEqual(export._csv_cell(-5), -5)
+        exams = [dict(finished_at='2026-01-01T00:00', pdf_name='=1+1', mode='sequential', kind='exam',
+                      n_questions=1, correct=1, wrong=0, unanswered=0, score=100.0, duration=1)]
+        p = self.tmp / 'inject.csv'
+        export.export_history_csv(str(p), exams)
+        with open(p, encoding='utf-8-sig', newline='') as f:
+            rows = list(csv.reader(f))
+        self.assertEqual(rows[1][1], "'=1+1")
 
     def test_large_bank_speed(self):
         import time

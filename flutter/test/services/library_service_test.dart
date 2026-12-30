@@ -91,6 +91,20 @@ void main() {
       },
     );
 
+    test('invalid known SHA-256 is ignored and the file is rehashed', () {
+      final data = prepareOpenData(
+        path: samplePdf(),
+        knownSha: '../evil',
+        knownSize: File(samplePdf()).lengthSync(),
+        knownMtime:
+            File(samplePdf()).statSync().modified.millisecondsSinceEpoch /
+            1000.0,
+        cacheDir: env.cacheDir,
+      );
+      expect(data.sha, sampleSha());
+      expect(data.questions, hasLength(40));
+    });
+
     test('missing, non-PDF and no-question files raise friendly errors', () async {
       final db = await env.openFresh();
       addTearDown(db.close);

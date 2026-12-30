@@ -75,12 +75,22 @@ class _DigestSink implements Sink<Digest> {
   void close() {}
 }
 
+final RegExp _sha256Pattern = RegExp(r'^[0-9a-fA-F]{64}$');
+
 /// `<cacheDir>/<sha>.v<parserVersion>.json.gz`, matching `pdf_parser._cache_path`.
+///
+/// [sha] must be a 64-character hexadecimal SHA-256 digest; anything else
+/// (for example a path-traversal string from a damaged database) is rejected.
 String parseCachePath(
   String cacheDir,
   String sha, {
   int parserVersion = AppConfig.parserVersion,
-}) => p.join(cacheDir, '$sha.v$parserVersion.json.gz');
+}) {
+  if (!_sha256Pattern.hasMatch(sha)) {
+    throw ArgumentError.value(sha, 'sha', 'Not a SHA-256 digest');
+  }
+  return p.join(cacheDir, '${sha.toLowerCase()}.v$parserVersion.json.gz');
+}
 
 /// Converts parsed questions to the Python cache JSON structure.
 ///

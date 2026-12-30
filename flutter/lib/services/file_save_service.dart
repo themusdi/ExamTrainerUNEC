@@ -33,6 +33,22 @@ class FileSaveService implements FileSavePicker {
   /// Optional override for the fallback folder (tests).
   final Future<Directory> Function()? documentsDirectory;
 
+  /// Returns a single safe filename component for use in save paths.
+  static String sanitizeSuggestedName(String suggestedName) {
+    var name = suggestedName.replaceAll('\\', '/').split('/').last;
+    name = name
+        .replaceAll(RegExp(r'[\x00-\x1F\x7F<>:"|?*]'), '_')
+        .trim()
+        .replaceAll(RegExp(r'^\.+'), '')
+        .replaceAll(RegExp(r'[. ]+$'), '');
+    if (name.isEmpty) return 'export';
+    final stem = name.split('.').first.toUpperCase();
+    if (RegExp(r'^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$').hasMatch(stem)) {
+      name = '_$name';
+    }
+    return name;
+  }
+
   @override
   Future<String?> pickSavePath({
     required String title,
@@ -41,9 +57,10 @@ class FileSaveService implements FileSavePicker {
     required List<String> extensions,
     String? defaultExtension,
   }) async {
+    final safeName = sanitizeSuggestedName(suggestedName);
     try {
       final location = await getSaveLocation(
-        suggestedName: suggestedName,
+        suggestedName: safeName,
         acceptedTypeGroups: [
           XTypeGroup(label: typeLabel, extensions: extensions),
         ],
@@ -58,11 +75,11 @@ class FileSaveService implements FileSavePicker {
       }
       return path;
     } on MissingPluginException {
-      return _fallbackPath(suggestedName);
+      return _fallbackPath(safeName);
     } on UnimplementedError {
-      return _fallbackPath(suggestedName);
+      return _fallbackPath(safeName);
     } on PlatformException {
-      return _fallbackPath(suggestedName);
+      return _fallbackPath(safeName);
     }
   }
 

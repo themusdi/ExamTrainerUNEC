@@ -41,7 +41,7 @@ OpenData prepareOpenData({
   final mtime = fileMtimeSeconds(st);
   String? sha;
   if (knownSha != null &&
-      knownSha.isNotEmpty &&
+      RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(knownSha) &&
       knownSize == st.size &&
       knownMtime == mtime) {
     sha = knownSha;

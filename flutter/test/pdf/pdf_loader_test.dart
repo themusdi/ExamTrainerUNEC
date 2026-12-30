@@ -77,12 +77,19 @@ void main() {
   });
 
   test('cache path uses sha and parser version', () {
-    final path = parseCachePath('/tmp/cache', 'abc');
-    expect(path, p.join('/tmp/cache', 'abc.v1.json.gz'));
+    final sha = List.filled(64, 'a').join();
+    final path = parseCachePath('/tmp/cache', sha);
+    expect(path, p.join('/tmp/cache', '$sha.v1.json.gz'));
     expect(
-      parseCachePath('/tmp/cache', 'abc', parserVersion: 7),
-      p.join('/tmp/cache', 'abc.v7.json.gz'),
+      parseCachePath('/tmp/cache', sha, parserVersion: 7),
+      p.join('/tmp/cache', '$sha.v7.json.gz'),
     );
+  });
+
+  test('cache path rejects non-SHA-256 digests and path traversal', () {
+    for (final bad in ['abc', '../evil', 'a' * 63, 'g' * 64, '']) {
+      expect(() => parseCachePath('/tmp/cache', bad), throwsArgumentError);
+    }
   });
 
   test('reads the Python-generated gzip cache before touching the PDF', () {
@@ -220,7 +227,7 @@ void main() {
     expect(
       () => loadQuestions(
         p.join(temp.path, 'nothere.pdf'),
-        'x',
+        List.filled(64, '0').join(),
         temp.path,
         progress: (done, total) => missingProgress.add((done, total)),
       ),
@@ -237,7 +244,7 @@ void main() {
     final notPdf = File(p.join(temp.path, 'x.pdf'))
       ..writeAsStringSync('hello world');
     expect(
-      () => loadQuestions(notPdf.path, 'x', temp.path),
+      () => loadQuestions(notPdf.path, List.filled(64, '0').join(), temp.path),
       throwsA(
         isA<PdfLoadError>().having((e) => e.message, 'message', notPdfMessage),
       ),
@@ -246,7 +253,7 @@ void main() {
     final broken = File(p.join(temp.path, 'broken.pdf'))
       ..writeAsBytesSync(utf8.encode('%PDF-1.4\n garbage garbage'));
     expect(
-      () => loadQuestions(broken.path, 'x', temp.path),
+      () => loadQuestions(broken.path, List.filled(64, '0').join(), temp.path),
       throwsA(
         isA<PdfLoadError>().having(
           (e) => e.message,
