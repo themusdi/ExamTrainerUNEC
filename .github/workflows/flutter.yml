@@ -168,8 +168,19 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "::warning::Validation builds use an ephemeral CI test key. This APK is test-only and is not production-signed."
       - name: Build
-        if: matrix.name != 'ios' && matrix.name != 'macos'
+        if: matrix.name != 'ios' && matrix.name != 'macos' && matrix.name != 'android'
         run: ${{ matrix.command }}
+      - name: Build Android
+        if: matrix.name == 'android'
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee /tmp/android_build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Android build failed: $(tail -20 /tmp/android_build.log | tr '\n' ' ')"
+            exit "$status"
+          fi
       - name: Build macOS
         if: matrix.name == 'macos'
         shell: bash
@@ -206,6 +217,21 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               body: 'macOS build failed. Last 80 lines:\n```\n' + tail + '\n```'
+            });
+      - name: Post Android build failure log
+        if: failure() && matrix.name == 'android'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let log = '';
+            try { log = fs.readFileSync('/tmp/android_build.log', 'utf8'); } catch (e) { log = String(e); }
+            const tail = log.split('\n').slice(-80).join('\n');
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: 'Android build failed. Last 80 lines:\n```\n' + tail + '\n```'
             });
       - name: Post iOS build failure log
         if: failure() && matrix.name == 'ios'
