@@ -1,0 +1,757 @@
+name: release
+
+# Trusted signed-release workflow. Only version tags (or an explicit dispatch
+# for an existing tag) enter here. All build/sign/publish jobs use the
+# protected `release` environment. Before enabling releases, configure
+# required reviewers on that environment and store the signing secrets there.
+# See docs/SIGNING.md. Existing releases are never overwritten.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to build and publish (for example v3.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: '3.50.4'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+
+jobs:
+  validate:
+    name: validate tag, version and no overwrite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: Check out repository at release tag
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          fetch-depth: 0
+      - name: Validate tag, build number and release availability
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          TAG="${INPUT_TAG:-$REF_NAME}"
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$TAG' is not a supported version tag."
+            exit 1
+          fi
+          git rev-parse -q --verify "refs/tags/$TAG" >/dev/null
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "$TAG^{commit}")"
+          git fetch --quiet --no-tags origin main
+          if ! git merge-base --is-ancestor "$TAG^{commit}" origin/main; then
+            echo "::error::Release tag $TAG is not on main. Refusing to publish."
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          PUB_VERSION="$(sed -n 's/^version:[[:space:]]*//p' flutter/pubspec.yaml | head -1 | tr -d '\r')"
+          PUB_BASE="${PUB_VERSION%%+*}"
+          BUILD="${PUB_VERSION#*+}"
+          if [ "$PUB_BASE" != "$VERSION" ]; then
+            echo "::error::Tag version $VERSION does not match flutter/pubspec.yaml $PUB_VERSION."
+            exit 1
+          fi
+          if ! [[ "$BUILD" =~ ^[0-9]+$ ]] || [ "$BUILD" -lt 3 ]; then
+            echo "::error::Build number '$BUILD' must be an integer >= 3 (above frozen v3.0.0-rc1 build 2)."
+            exit 1
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists. This workflow never overwrites an existing release."
+            exit 1
+          fi
+          PRERELEASE=false
+          if [[ "$VERSION" == *-* ]]; then PRERELEASE=true; fi
+          {
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+            echo "prerelease=$PRERELEASE"
+          } >> "$GITHUB_OUTPUT"
+          echo "Validated $TAG (version $VERSION, build $BUILD, prerelease=$PRERELEASE)."
+
+  linux:
+    name: build signed Linux packages
+    needs: validate
+    runs-on: ubuntu-22.04
+    environment: release
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: flutter
+    env:
+      RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: refs/tags/${{ needs.validate.outputs.tag }}
+      - name: Set up Flutter
+        uses: subosito/flutter-action@395322a6cded4e9ed503aebd4cc1965625f8e59a # v2.20.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Install Linux toolchain and packaging helpers
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev desktop-file-utils xvfb xauth openbox libgl1-mesa-dri dbus-x11
+      - name: Set up Python for verification scripts
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Install Dart dependencies and build Linux bundle
+        run: |
+          flutter pub get
+          flutter build linux --release
+          python tool/verify_platform_artifacts.py --platform linux --path build/linux/x64/release/bundle
+          python tool/verify_pdfium_notices.py --linux-bundle build/linux/x64/release/bundle
+      - name: Build and verify Linux packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash packaging/linux/build_linux_packages.sh "${RELEASE_VERSION}"
+          DEB="dist/linux/exam-trainer_${RELEASE_VERSION}_amd64.deb"
+          APPIMAGE="dist/linux/exam-trainer-${RELEASE_VERSION}-linux-x86_64.AppImage"
+          test -f "$DEB" && test -f "$APPIMAGE"
+          dpkg-deb -I "$DEB"
+          WORK="$(mktemp -d)"
+          trap 'rm -rf "$WORK"' EXIT
+          mkdir -p "$WORK/deb" "$WORK/appimage"
+          dpkg-deb -x "$DEB" "$WORK/deb"
+          test -x "$WORK/deb/opt/exam-trainer/exam_trainer"
+          desktop-file-validate "$WORK/deb/usr/share/applications/exam-trainer.desktop"
+          python tool/verify_platform_artifacts.py --platform linux --path "$WORK/deb/opt/exam-trainer"
+          python tool/verify_pdfium_notices.py --linux-bundle "$WORK/deb/opt/exam-trainer"
+          (cd "$WORK/appimage" && "$GITHUB_WORKSPACE/flutter/$APPIMAGE" --appimage-extract >/dev/null)
+          APP_ROOT="$WORK/appimage/squashfs-root"
+          test -x "$APP_ROOT/AppRun" && test -x "$APP_ROOT/usr/bin/exam_trainer"
+          test -f "$APP_ROOT/exam-trainer.desktop" && test -f "$APP_ROOT/exam-trainer.png"
+          test -f "$APP_ROOT/.DirIcon" || test -L "$APP_ROOT/.DirIcon"
+          desktop-file-validate "$APP_ROOT/exam-trainer.desktop"
+          python tool/verify_platform_artifacts.py --platform linux --path "$APP_ROOT/usr/bin"
+          python tool/verify_pdfium_notices.py --linux-bundle "$APP_ROOT/usr/bin"
+          bash tool/smoke_linux_package.sh "$WORK/deb/opt/exam-trainer/exam_trainer"
+          bash tool/smoke_linux_package.sh "$APP_ROOT/AppRun"
+          echo 'Linux packages and launch smoke passed.'
+      - name: Upload Linux package artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-linux
+          path: flutter/dist/linux/
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: build signed Windows installer
+    needs: validate
+    runs-on: windows-latest
+    environment: release
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: flutter
+    env:
+      RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: refs/tags/${{ needs.validate.outputs.tag }}
+      - name: Set up Flutter
+        uses: subosito/flutter-action@395322a6cded4e9ed503aebd4cc1965625f8e59a # v2.20.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Set up Python for verification scripts
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Install dependencies and build Windows bundle
+        run: |
+          flutter pub get
+          flutter build windows --release
+          python tool/verify_platform_artifacts.py --platform windows --path build/windows/x64/runner/Release
+          python tool/verify_pdfium_notices.py --windows-dir build/windows/x64/runner/Release
+      - name: Decode Windows signing certificate
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_PFX_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_PFX_BASE64 }}
+        run: |
+          if (-not $env:WINDOWS_CERTIFICATE_PFX_BASE64) { throw 'WINDOWS_CERTIFICATE_PFX_BASE64 secret is required.' }
+          $cert = Join-Path $env:RUNNER_TEMP 'windows-signing.pfx'
+          [IO.File]::WriteAllBytes($cert, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_PFX_BASE64))
+          "WINDOWS_CERTIFICATE_PATH=$cert" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Sign and verify Windows application binaries and installer
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          WINDOWS_CERT_SHA256: ${{ secrets.WINDOWS_CERT_SHA256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:WINDOWS_CERTIFICATE_PASSWORD) { throw 'WINDOWS_CERTIFICATE_PASSWORD secret is required.' }
+          if (-not $env:WINDOWS_CERT_SHA256) { throw 'WINDOWS_CERT_SHA256 secret is required.' }
+          $expected = ($env:WINDOWS_CERT_SHA256 -replace '[^0-9A-Fa-f]', '').ToLowerInvariant()
+          function Assert-Signed([string]$file) {
+            $sig = Get-AuthenticodeSignature -LiteralPath $file
+            if ($sig.Status -ne 'Valid') { throw "Invalid Authenticode signature on $file ($($sig.Status))." }
+            if (-not $sig.TimeStamperCertificate) { throw "Missing timestamp countersignature on $file." }
+            $sha = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($sig.SignerCertificate.RawData)) -replace '-', '').ToLowerInvariant()
+            if ($sha -ne $expected) { throw "Signer certificate SHA-256 mismatch on $file (wrong certificate would break trust/updates)." }
+            Write-Host "Verified Authenticode: $file"
+          }
+          $files = @(Get-ChildItem 'build\windows\x64\runner\Release' -Recurse -Include *.exe,*.dll -File)
+          if (-not $files) { throw 'No Windows binaries found to sign.' }
+          foreach ($f in $files) {
+            & 'packaging\windows\sign.ps1' -Path $f.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Signing failed for $($f.FullName)" }
+            Assert-Signed $f.FullName
+          }
+          choco install innosetup -y --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $found = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*" -Recurse -Filter ISCC.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) { $iscc = $found.FullName }
+          }
+          if (-not (Test-Path $iscc)) { throw 'ISCC.exe not found after installing Inno Setup' }
+          $appVersion = ($env:RELEASE_VERSION -split '-')[0]
+          $signScript = (Resolve-Path 'packaging\windows\sign.ps1').Path
+          $signTool = 'powershell -NoProfile -ExecutionPolicy Bypass -File "' + $signScript + '" $f'
+          & $iscc "/DMyVersion=$env:RELEASE_VERSION" "/DMyAppVersion=$appVersion" "/DMySignTool=$signTool" "packaging\windows\exam-trainer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+          $setup = Get-ChildItem dist\windows\*.exe -File | Select-Object -First 1
+          if (-not $setup) { throw 'Windows installer .exe was not produced' }
+          Assert-Signed $setup.FullName
+          # Install, verify signed uninstaller and data preservation, then uninstall.
+          $dataDir = Join-Path $env:APPDATA 'ExamTrainer'
+          New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+          $marker = Join-Path $dataDir 'installer-smoke-marker.txt'
+          Set-Content -Path $marker -Value 'keep-me-across-update-and-uninstall'
+          $installDir = Join-Path $env:RUNNER_TEMP 'ExamTrainerInstall'
+          if (Test-Path $installDir) { Remove-Item -Recurse -Force $installDir }
+          function Install-ExamTrainer {
+            $p = Start-Process -FilePath $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$installDir" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Installer failed with exit code $($p.ExitCode)" }
+          }
+          Install-ExamTrainer
+          foreach ($rel in @('exam_trainer.exe','pdfium.dll','pdfrx_pdfium_gate.dll','sqlite3.dll','data\flutter_assets\assets\licenses\pdfium\LICENSE.pdfium-binaries.txt','LICENSE','THIRD_PARTY_NOTICES.md')) {
+            if (-not (Test-Path (Join-Path $installDir $rel))) { throw "Missing installed file: $rel" }
+          }
+          if (-not (Test-Path $marker)) { throw 'User data marker missing after install' }
+          $uninstaller = Join-Path $installDir 'unins000.exe'
+          if (-not (Test-Path $uninstaller)) { throw 'Uninstaller was not created' }
+          Assert-Signed $uninstaller
+          Install-ExamTrainer
+          if (-not (Test-Path $marker)) { throw 'User data marker missing after reinstall/update' }
+          $u = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "Uninstaller failed with exit code $($u.ExitCode)" }
+          $deadline = (Get-Date).AddSeconds(30)
+          while ((Test-Path (Join-Path $installDir 'exam_trainer.exe')) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path (Join-Path $installDir 'exam_trainer.exe')) { throw 'Application was not removed by uninstall' }
+          if (-not (Test-Path $marker)) { throw 'Uninstall removed user data; it must be preserved' }
+          Remove-Item $marker -Force -ErrorAction SilentlyContinue
+          Write-Host 'Signed Windows binaries, installer and uninstaller verified.'
+      - name: Clean up Windows signing certificate
+        if: always()
+        shell: pwsh
+        run: Remove-Item (Join-Path $env:RUNNER_TEMP 'windows-signing.pfx') -Force -ErrorAction SilentlyContinue
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-windows
+          path: flutter/dist/windows/
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: build signed Android APK and AAB
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: flutter
+    env:
+      RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: refs/tags/${{ needs.validate.outputs.tag }}
+      - name: Set up Flutter
+        uses: subosito/flutter-action@395322a6cded4e9ed503aebd4cc1965625f8e59a # v2.20.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Set up Java
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Python for verification scripts
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Configure production Android signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then echo "::error::$name secret is required for signed releases."; exit 1; fi
+          done
+          umask 077
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          chmod 600 "$RUNNER_TEMP/release.jks"
+          {
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+            echo "REQUIRE_RELEASE_SIGNING=1"
+          } >> "$GITHUB_ENV"
+      - name: Build APK and AAB and verify production signature
+        shell: bash
+        env:
+          ANDROID_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter build apk --release
+          flutter build appbundle --release
+          python tool/verify_platform_artifacts.py --platform android --path build/app/outputs/flutter-apk/app-release.apk
+          python tool/verify_pdfium_notices.py --apk build/app/outputs/flutter-apk/app-release.apk
+          if [ -z "${ANDROID_CERT_SHA256:-}" ]; then echo "::error::ANDROID_CERT_SHA256 secret is required to pin the signing certificate."; exit 1; fi
+          EXPECTED="$(echo "$ANDROID_CERT_SHA256" | tr -d '[:space:]:' | tr 'A-F' 'a-f')"
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=$(find "$SDK/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -1)
+          if [ -z "$APKSIGNER" ]; then echo "::error::apksigner not found."; exit 1; fi
+          APK_CERT=$("$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk)
+          echo "$APK_CERT"
+          APK_SHA=$(echo "$APK_CERT" | sed -n 's/.*SHA-256 digest: *//p' | head -1 | tr -d '[:space:]:' | tr 'A-F' 'a-f')
+          if [ "$APK_SHA" != "$EXPECTED" ]; then echo "::error::APK signer certificate does not match ANDROID_CERT_SHA256."; exit 1; fi
+          if echo "$APK_CERT" | grep -q "CN=Android Debug"; then echo "::error::Debug certificate used for release APK."; exit 1; fi
+          jarsigner -verify -strict -certs build/app/outputs/bundle/release/app-release.aab
+          AAB_SHA=$(keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | sed -n 's/.*SHA256: *//p' | head -1 | tr -d '[:space:]:' | tr 'A-F' 'a-f')
+          if [ "$AAB_SHA" != "$EXPECTED" ]; then echo "::error::AAB signer certificate does not match ANDROID_CERT_SHA256."; exit 1; fi
+          echo "APK and AAB signed with the pinned production certificate ($EXPECTED)."
+      - name: Clean up Android keystore
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/release.jks"
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-android
+          path: |
+            flutter/build/app/outputs/flutter-apk/app-release.apk
+            flutter/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
+
+  macos:
+    name: build signed and notarized macOS DMG
+    needs: validate
+    runs-on: macos-15-intel
+    environment: release
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: flutter
+    env:
+      RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: refs/tags/${{ needs.validate.outputs.tag }}
+      - name: Set up Flutter
+        uses: subosito/flutter-action@395322a6cded4e9ed503aebd4cc1965625f8e59a # v2.20.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Set up Python for verification scripts
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Install dependencies and build macOS bundle
+        run: |
+          flutter pub get
+          flutter build macos --release
+          python tool/verify_platform_artifacts.py --platform macos --path "build/macos/Build/Products/Release/Exam Trainer.app"
+          python tool/verify_pdfium_notices.py --macos-app "build/macos/Build/Products/Release/Exam Trainer.app"
+      - name: Import Developer ID signing certificate
+        shell: bash
+        env:
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MACOS_CERTIFICATE_P12_BASE64:-}" ] || [ -z "${MACOS_CERTIFICATE_PASSWORD:-}" ]; then
+            echo "::error::MACOS_CERTIFICATE_P12_BASE64 and MACOS_CERTIFICATE_PASSWORD secrets are required."
+            exit 1
+          fi
+          KEYCHAIN="$RUNNER_TEMP/macos-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          printf '%s' "$MACOS_CERTIFICATE_P12_BASE64" | base64 -D > "$RUNNER_TEMP/macos-signing.p12"
+          chmod 600 "$RUNNER_TEMP/macos-signing.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/macos-signing.p12" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN"
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | awk -F'"' '/Developer ID Application/{print $2; exit}')"
+          if [ -z "$IDENTITY" ]; then echo "::error::No Developer ID Application identity found in the imported certificate."; exit 1; fi
+          echo "MACOS_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/macos-signing.p12"
+          echo "Imported signing identity: $IDENTITY"
+      - name: Configure App Store Connect notarization key
+        shell: bash
+        env:
+          MACOS_NOTARY_KEY_P8_BASE64: ${{ secrets.MACOS_NOTARY_KEY_P8_BASE64 }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          for name in MACOS_NOTARY_KEY_P8_BASE64 MACOS_NOTARY_KEY_ID MACOS_NOTARY_ISSUER_ID; do
+            if [ -z "${!name:-}" ]; then echo "::error::$name secret is required for notarization."; exit 1; fi
+          done
+          umask 077
+          printf '%s' "$MACOS_NOTARY_KEY_P8_BASE64" | base64 -D > "$RUNNER_TEMP/AuthKey.p8"
+          {
+            echo "MACOS_NOTARY_KEY_PATH=$RUNNER_TEMP/AuthKey.p8"
+            echo "MACOS_NOTARY_KEY_ID=$MACOS_NOTARY_KEY_ID"
+            echo "MACOS_NOTARY_ISSUER_ID=$MACOS_NOTARY_ISSUER_ID"
+          } >> "$GITHUB_ENV"
+      - name: Sign, notarize, staple and verify macOS DMG
+        shell: bash
+        env:
+          MACOS_REQUIRE_SIGNING: '1'
+          MACOS_NOTARIZE: '1'
+        run: |
+          bash packaging/macos/build_macos_dmg.sh "${RELEASE_VERSION}"
+          ls -lh dist/macos
+      - name: Clean up macOS signing and notary material
+        if: always()
+        shell: bash
+        run: |
+          security delete-keychain "$RUNNER_TEMP/macos-signing.keychain-db" >/dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/macos-signing.p12" "$RUNNER_TEMP/AuthKey.p8"
+      - name: Upload macOS DMG artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-macos
+          path: flutter/dist/macos/
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: build signed iOS IPA
+    needs: validate
+    runs-on: macos-15-intel
+    environment: release
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: flutter
+    env:
+      RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+      IOS_EXPORT_METHOD: app-store-connect
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: refs/tags/${{ needs.validate.outputs.tag }}
+      - name: Set up Flutter
+        uses: subosito/flutter-action@395322a6cded4e9ed503aebd4cc1965625f8e59a # v2.20.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Set up Python for verification scripts
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Import iOS distribution certificate
+        shell: bash
+        env:
+          IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64 }}
+          IOS_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64:-}" ] || [ -z "${IOS_DISTRIBUTION_CERTIFICATE_PASSWORD:-}" ]; then
+            echo "::error::IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64 and IOS_DISTRIBUTION_CERTIFICATE_PASSWORD secrets are required."
+            exit 1
+          fi
+          KEYCHAIN="$RUNNER_TEMP/ios-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          printf '%s' "$IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64" | base64 -D > "$RUNNER_TEMP/ios-signing.p12"
+          chmod 600 "$RUNNER_TEMP/ios-signing.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/ios-signing.p12" -P "$IOS_DISTRIBUTION_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN"
+          if ! security find-identity -v -p codesigning "$KEYCHAIN" | grep -q "Apple Distribution"; then
+            echo "::error::No Apple Distribution identity found in the imported certificate."; exit 1
+          fi
+          rm -f "$RUNNER_TEMP/ios-signing.p12"
+      - name: Install provisioning profile and validate team
+        shell: bash
+        env:
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${IOS_PROVISIONING_PROFILE_BASE64:-}" ] || [ -z "${IOS_TEAM_ID:-}" ]; then
+            echo "::error::IOS_PROVISIONING_PROFILE_BASE64 and IOS_TEAM_ID secrets are required."
+            exit 1
+          fi
+          PROFILE="$RUNNER_TEMP/release.mobileprovision"
+          printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 -D > "$PROFILE"
+          chmod 600 "$PROFILE"
+          security cms -D -i "$PROFILE" > "$RUNNER_TEMP/profile.plist"
+          PROFILE_UUID="$(plutil -extract UUID raw "$RUNNER_TEMP/profile.plist")"
+          PROFILE_NAME="$(plutil -extract Name raw "$RUNNER_TEMP/profile.plist")"
+          PROFILE_TEAM="$(plutil -extract TeamIdentifier.0 raw "$RUNNER_TEMP/profile.plist")"
+          if [ "$PROFILE_TEAM" != "$IOS_TEAM_ID" ]; then echo "::error::Provisioning profile team does not match IOS_TEAM_ID."; exit 1; fi
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          cp "$PROFILE" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          cp "$PROFILE" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          {
+            echo "IOS_TEAM_ID=$IOS_TEAM_ID"
+            echo "IOS_PROFILE_NAME=$PROFILE_NAME"
+            echo "IOS_PROFILE_UUID=$PROFILE_UUID"
+          } >> "$GITHUB_ENV"
+          echo "Installed provisioning profile '$PROFILE_NAME' for team $IOS_TEAM_ID."
+      - name: Archive, export and verify signed iOS IPA
+        shell: bash
+        run: |
+          flutter pub get
+          bash packaging/ios/build_ios_ipa.sh "${RELEASE_VERSION}"
+          ls -lh dist/ios
+      - name: Clean up iOS signing material
+        if: always()
+        shell: bash
+        run: |
+          security delete-keychain "$RUNNER_TEMP/ios-signing.keychain-db" >/dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/ios-signing.p12" "$RUNNER_TEMP/release.mobileprovision" "$RUNNER_TEMP/profile.plist"
+          if [ -n "${IOS_PROFILE_UUID:-}" ]; then
+            rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/$IOS_PROFILE_UUID.mobileprovision"
+            rm -f "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$IOS_PROFILE_UUID.mobileprovision"
+          fi
+      - name: Upload signed iOS IPA artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-ios
+          path: flutter/dist/ios/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: sign checksums, attest and publish GitHub release
+    needs: [validate, linux, windows, android, macos, ios]
+    runs-on: ubuntu-22.04
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      actions: read
+    timeout-minutes: 20
+    env:
+      RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+      RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+      PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+    steps:
+      - name: Download Linux packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-linux
+          path: release/linux
+      - name: Download Windows installer
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-windows
+          path: release/windows
+      - name: Download Android APK and AAB
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-android
+          path: release/android
+      - name: Download macOS DMG
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-macos
+          path: release/macos
+      - name: Download signed iOS IPA
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-ios
+          path: release/ios
+      - name: Assemble release assets and generate SHA-256 checksums
+        run: |
+          set -euo pipefail
+          V="$RELEASE_VERSION"
+          mkdir -p release/assets
+          cp "release/linux/exam-trainer-${V}-linux-x86_64.AppImage" release/assets/
+          cp "release/linux/exam-trainer_${V}_amd64.deb" release/assets/
+          cp "release/windows/exam-trainer-${V}-windows-x64-setup.exe" release/assets/
+          cp "release/macos/exam-trainer-${V}-macos.dmg" release/assets/
+          APK="$(find release/android -name 'app-release.apk' -type f | head -1)"
+          AAB="$(find release/android -name 'app-release.aab' -type f | head -1)"
+          IPA="$(find release/ios -name '*.ipa' -type f | head -1)"
+          test -n "$APK" && test -n "$AAB" && test -n "$IPA"
+          cp "$APK" "release/assets/exam-trainer-${V}-android.apk"
+          cp "$AAB" "release/assets/exam-trainer-${V}-android.aab"
+          cp "$IPA" "release/assets/exam-trainer-${V}-ios.ipa"
+          cd release/assets
+          LC_ALL=C sha256sum exam-trainer-* exam-trainer_*.deb > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+      - name: Sign SHA-256 checksums with GPG and independently verify
+        env:
+          LINUX_GPG_PRIVATE_KEY: ${{ secrets.LINUX_GPG_PRIVATE_KEY }}
+          LINUX_GPG_PASSPHRASE: ${{ secrets.LINUX_GPG_PASSPHRASE }}
+          LINUX_GPG_KEY_ID: ${{ secrets.LINUX_GPG_KEY_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${LINUX_GPG_PRIVATE_KEY:-}" ]; then echo "::error::LINUX_GPG_PRIVATE_KEY secret is required."; exit 1; fi
+          OUT="$PWD/release/assets"
+          GNUPGHOME="$RUNNER_TEMP/sign-gnupg"
+          mkdir -p "$GNUPGHOME" && chmod 700 "$GNUPGHOME"
+          export GNUPGHOME
+          umask 077
+          printf '%s\n' "$LINUX_GPG_PRIVATE_KEY" > "$RUNNER_TEMP/release-signing.asc"
+          gpg --batch --quiet --import "$RUNNER_TEMP/release-signing.asc"
+          if [ -n "${LINUX_GPG_KEY_ID:-}" ]; then
+            KEY_ID="$LINUX_GPG_KEY_ID"
+          else
+            KEY_ID="$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="sec"{print $5; exit}')"
+          fi
+          if [ -z "$KEY_ID" ]; then echo "::error::No GPG secret key found in LINUX_GPG_PRIVATE_KEY."; exit 1; fi
+          gpg --batch --list-secret-keys "$KEY_ID" >/dev/null
+          if [ -n "${LINUX_GPG_PASSPHRASE:-}" ]; then
+            printf '%s' "$LINUX_GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --local-user "$KEY_ID" --armor --detach-sign --output "$OUT/SHA256SUMS.txt.asc" "$OUT/SHA256SUMS.txt"
+          else
+            gpg --batch --yes --local-user "$KEY_ID" --armor --detach-sign --output "$OUT/SHA256SUMS.txt.asc" "$OUT/SHA256SUMS.txt"
+          fi
+          gpg --batch --armor --export "$KEY_ID" > "$OUT/exam-trainer-release-signing-key.asc"
+          mkdir -p "$RUNNER_TEMP/verify-gnupg" && chmod 700 "$RUNNER_TEMP/verify-gnupg"
+          GNUPGHOME="$RUNNER_TEMP/verify-gnupg" gpg --batch --quiet --import "$OUT/exam-trainer-release-signing-key.asc"
+          GNUPGHOME="$RUNNER_TEMP/verify-gnupg" gpg --batch --verify "$OUT/SHA256SUMS.txt.asc" "$OUT/SHA256SUMS.txt"
+          rm -f "$RUNNER_TEMP/release-signing.asc"
+          echo "Signed and independently verified SHA256SUMS.txt (key $KEY_ID)."
+      - name: Attest build provenance for release assets
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: 'release/assets/*'
+      - name: Write release notes
+        run: |
+          set -euo pipefail
+          V="$RELEASE_VERSION"
+          TAG="$RELEASE_TAG"
+          if [ "$PRERELEASE" = "true" ]; then
+            HEADING="Exam Trainer ${V} pre-release"
+            NOTICE="**This is a pre-release, not a stable release.** Use disposable test data and keep backups."
+          else
+            HEADING="Exam Trainer ${V}"
+            NOTICE="This is the signed production release."
+          fi
+          cat > release/release-body.md <<EOF
+          # ${HEADING}
+
+          ${NOTICE}
+
+          ## Release assets
+
+          - \`exam-trainer-${V}-windows-x64-setup.exe\` - Windows x64 installer. Authenticode-signed; signer certificate fingerprint is pinned in CI. SmartScreen reputation depends on the certificate.
+          - \`exam-trainer-${V}-linux-x86_64.AppImage\` - Linux x64 AppImage bundle. Requires FUSE or \`--appimage-extract-and-run\`, and a GTK 3/X11 desktop.
+          - \`exam-trainer_${V}_amd64.deb\` - Debian/Ubuntu amd64 package. User data in \`~/.local/share/ExamTrainer\` is preserved on removal.
+          - \`exam-trainer-${V}-macos.dmg\` - macOS 12+ DMG. Signed with Developer ID, Hardened Runtime enabled, notarized and stapled.
+          - \`exam-trainer-${V}-android.apk\` - Android 7.0+ APK signed with the production release key. Certificate SHA-256 is verified against \`ANDROID_CERT_SHA256\`.
+          - \`exam-trainer-${V}-android.aab\` - Android App Bundle signed with the same key for Google Play upload. Keep the same keystore for every future update.
+          - \`exam-trainer-${V}-ios.ipa\` - signed iOS distribution IPA for TestFlight/App Store Connect upload. The owner must upload it with Xcode Organizer or Transporter.
+          - \`SHA256SUMS.txt\`, \`SHA256SUMS.txt.asc\` and \`exam-trainer-release-signing-key.asc\` - SHA-256 checksums, detached GPG signature and public verification key.
+
+          ## Verification
+
+          \`\`\`bash
+          sha256sum -c SHA256SUMS.txt
+          gpg --import exam-trainer-release-signing-key.asc
+          gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
+          gh attestation verify exam-trainer-${V}-macos.dmg --repo ${GITHUB_REPOSITORY}
+          \`\`\`
+
+          ## Data and safety
+
+          Installers do not include or replace user data. Data locations: Windows \`%APPDATA%\\ExamTrainer\`, Linux \`~/.local/share/ExamTrainer\` (or \`\$XDG_DATA_HOME/ExamTrainer\`), macOS \`~/Library/Application Support/ExamTrainer\`, Android/iOS app-private storage. Updates and uninstall preserve these folders. Use a permitted PDF or the synthetic \`sample_40.pdf\` fixture for testing; no real UNEC PDF is redistributed.
+
+          ## Scope of CI verification
+
+          This release was created only after the release workflow passed: formatting, analysis and tests; signed builds for Linux, Windows, macOS, Android and iOS; native-library and PDFium-notice checks; Linux package content and Xvfb launch smoke checks; macOS codesign/Gatekeeper and notarization/stapling checks; Windows Authenticode verification including the signed uninstaller; Android APK/AAB signature and certificate-fingerprint checks; iOS codesign/profile checks; independent SHA-256 and GPG verification; and build provenance attestations. CI does not replace physical-device Android/iOS testing, App Store/Play Console review, or full manual GUI checks on clean machines.
+
+          - [Installation guide](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/docs/INSTALL.md)
+          - [Security architecture and audit](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/docs/SECURITY.md)
+          - [Signing setup and required credentials](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/docs/SIGNING.md)
+          - [Release and recovery procedures](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/docs/RELEASE.md)
+          - [Known limitations](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/docs/KNOWN_LIMITATIONS.md)
+          - [Changelog](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/CHANGELOG.md)
+
+          CI run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          EOF
+      - name: Publish release (never overwrite an existing release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          V="$RELEASE_VERSION"
+          TAG="$RELEASE_TAG"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists. Refusing to overwrite or clobber assets."
+            exit 1
+          fi
+          ARGS=(--verify-tag --title "Exam Trainer $V" --notes-file release/release-body.md)
+          if [ "$PRERELEASE" = "true" ]; then
+            ARGS+=(--prerelease --latest=false)
+          else
+            ARGS+=(--latest=true)
+          fi
+          gh release create "$TAG" release/assets/* --repo "$GITHUB_REPOSITORY" "${ARGS[@]}"
+          echo "Published $TAG."

@@ -35,8 +35,13 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-VersionInfoVersion=3.0.0.0
-VersionInfoProductVersion=3.0.0
+; When MySignTool is supplied by CI, sign setup.exe and the generated uninstaller.
+#ifdef MySignTool
+SignTool={#MySignTool}
+SignedUninstaller=yes
+#endif
+VersionInfoVersion={#MyAppVersion}.0
+VersionInfoProductVersion={#MyAppVersion}
 VersionInfoProductName=Exam Trainer
 VersionInfoCompany=Exam Trainer
 VersionInfoDescription=Exam Trainer installer

@@ -30,7 +30,10 @@ dependency; `python_json.dart` only reproduces JSON formatting in Dart.
 
 ## Versioning
 
-- Product version: `3.0.0`; Flutter build number: `2` (`pubspec.yaml` `version: 3.0.0+2`).
+- Product version: `3.0.0`; Flutter build number: `3` (`pubspec.yaml` `version: 3.0.0+3`, above frozen RC1 build `2`).
+- Stable `v3.0.0` is not published. Release tags, build-number rules, and the owner release
+  procedure are in [RELEASE.md](RELEASE.md); signing credentials and verification are in
+  [SIGNING.md](SIGNING.md).
 - App display version: `AppConfig.appVersion` in `flutter/lib/core/config.dart`.
 - Android `versionName`/`versionCode`, iOS/macOS bundle version and Windows runner version come
   from `pubspec.yaml`. Keep them in sync when bumping versions.
@@ -82,19 +85,21 @@ python -m unittest discover -s tests -v
 
 Run from `flutter/` after a release build for the current platform.
 
-| Platform | Build | Package |
+| Platform | Build | Package / sign |
 |---|---|---|
-| Linux | `flutter build linux --release` | `bash packaging/linux/build_linux_packages.sh 3.0.0-rc1` → `dist/linux/*.AppImage` and `*.deb` |
-| Windows | `flutter build windows --release` | `ISCC.exe /DMyVersion=3.0.0-rc1 /DMyAppVersion=3.0.0 packaging\windows\exam-trainer.iss` → `dist/windows/*.exe` |
-| macOS | `flutter build macos --release` | `bash packaging/macos/build_macos_dmg.sh 3.0.0-rc1` → `dist/macos/*.dmg` |
-| iOS | `flutter build ios --release --no-codesign` | `bash packaging/ios/package_ios.sh 3.0.0-rc1` → `dist/ios/*-unsigned.zip` |
-| Android | `flutter build apk --release` | `build/app/outputs/flutter-apk/app-release.apk` |
+| Linux | `flutter build linux --release` | `bash packaging/linux/build_linux_packages.sh <version>` → `dist/linux/*.AppImage` and `*.deb` |
+| Windows | `flutter build windows --release` | `ISCC.exe /DMyVersion=<version> /DMyAppVersion=3.0.0 packaging\windows\exam-trainer.iss` → `dist/windows/*.exe`; set `/DMySignTool=...` to sign setup/uninstaller via `packaging/windows/sign.ps1` |
+| macOS | `flutter build macos --release` | `bash packaging/macos/build_macos_dmg.sh <version>`; set `MACOS_SIGN_IDENTITY` and notary variables to sign/notarize/staple |
+| iOS | `flutter build ios --release --no-codesign` | Validation: `bash packaging/ios/package_ios.sh <version>` → `dist/ios/*-unsigned.zip`. Signed release: `bash packaging/ios/build_ios_ipa.sh <version>` → `dist/ios/*-ios.ipa` |
+| Android | `flutter build apk --release` / `flutter build appbundle --release` | `build/app/outputs/flutter-apk/app-release.apk`, `build/app/outputs/bundle/release/app-release.aab` |
 
-Linux `packaging/linux/build_linux_packages.sh` downloads `appimagetool` (AppImageKit
-continuous release) and builds a Debian package with `dpkg-deb`. The package includes the app
-bundle, `exam-trainer.desktop` launcher and 512px application icon. The macOS DMG script creates
-a DMG with an Applications shortcut and mounts it read-only to verify the app, frameworks and
-notices. Linux launch smoke test:
+Use `3.0.0-ci` for validation builds and the tag version (for example `3.0.0`) only in the signed
+release workflow. Linux `packaging/linux/build_linux_packages.sh` downloads `appimagetool` from
+the AppImageKit continuous release and verifies a pinned SHA-256 before running it, then builds a
+Debian package with `dpkg-deb`. The package includes the app bundle, `exam-trainer.desktop`
+launcher and 512px application icon. The macOS DMG script optionally signs nested code and the app
+with Hardened Runtime, creates a DMG with an Applications shortcut, signs/notarizes/staples the
+DMG, and mounts it read-only to verify the app, frameworks and notices. Linux launch smoke test:
 `bash tool/smoke_linux_package.sh <installed-or-extracted-exam_trainer-or-AppRun>`.
 
 Verification helpers:
@@ -110,22 +115,28 @@ Never commit keystores or `android/key.properties`. For local release builds, co
 `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
 `ANDROID_KEY_PASSWORD` and `REQUIRE_RELEASE_SIGNING=1`.
 
-GitHub Actions reads repository secrets `ANDROID_KEYSTORE_BASE64` (base64 of the keystore),
-`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. When present, the
-APK is production-signed. Without them, CI generates an ephemeral test key in `$RUNNER_TEMP`
-(not committed, not the Android Debug key) and marks the build test-only. Store uploads also
-need an Android App Bundle (`flutter build appbundle --release`) and store metadata, which are
-owner actions.
+The trusted release workflow reads environment secrets on the `release` environment:
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD`, and `ANDROID_CERT_SHA256`. It builds both APK and AAB and fails if the
+signer certificate does not match the pinned SHA-256, which protects update compatibility.
+Validation/PR builds (`flutter.yml`) have no secrets and always generate an ephemeral CI test key
+in `$RUNNER_TEMP` (not committed, not the Android Debug key). Store upload and store metadata
+remain owner actions.
 
 ## Apple signing and notarization
 
-The repository contains no Apple credentials or team IDs. macOS builds are distributed in an
-unsigned/not-notarized DMG for testing. For public distribution, the owner must sign the app
-with a Developer ID Application certificate, enable hardened runtime, notarize with Apple and
-staple the ticket. iOS needs an Apple Distribution certificate, provisioning profile, team ID,
-signed archive/IPA and App Store Connect upload. `flutter/packaging/ios/ExportOptions.plist.template`
-is a template; fill it in a private location only. No App Store or notarization readiness is
-claimed.
+The repository contains no Apple credentials or team IDs. The signed release workflow is
+implemented with environment secrets from [SIGNING.md](SIGNING.md):
+
+- macOS: Developer ID Application `.p12`, App Store Connect notary API key; uses
+  `packaging/macos/sign_macos_app.sh` and `packaging/macos/build_macos_dmg.sh` with Hardened
+  Runtime, notarization, stapling, and Gatekeeper checks.
+- iOS: Apple Distribution `.p12`, provisioning profile, and team ID; uses
+  `packaging/ios/build_ios_ipa.sh` with manual signing and export method `app-store-connect`.
+
+`flutter/packaging/ios/ExportOptions.plist.template` documents the export settings; fill copies
+only in a private location. The repository has no signing credentials, and the signed workflow has
+not run yet. The published `v3.0.0-rc1` macOS DMG and iOS zip remain unsigned.
 
 ## Repository layout
 
@@ -137,5 +148,12 @@ claimed.
 - `docs/` - user and maintainer documentation.
 - Root Python files and `tests/` - reference implementation and cross-runtime reference tests;
   not part of the Flutter installers.
-- `.github/workflows/flutter.yml` - Flutter test, platform build, packaging, verification and
-  `v3.0.0-rc1` prerelease workflow. `.github/workflows/main.yml` - Python reference tests/builds.
+- `.github/workflows/flutter.yml` - Flutter test, validation builds, packaging and verification;
+  no secrets, no publishing. `.github/workflows/release.yml` - trusted, environment-gated signed
+  release and publishing workflow. `.github/workflows/main.yml` - Python reference tests/builds.
+  `.github/workflows/security.yml` - Gitleaks, OSV-Scanner and Bandit. `.github/workflows/codeql.yml`
+  - CodeQL Python analysis. `.github/dependabot.yml` - weekly dependency updates.
+- `docs/SECURITY.md` - security architecture, audit results, fixed issues, residual risks.
+- `docs/SIGNING.md` - required credentials, environment setup, signing and verification.
+- `docs/RELEASE.md` - versioning, release procedure, verification, recovery and backup.
+- `docs/audit/` - historical Phase 0 audit baseline documents.

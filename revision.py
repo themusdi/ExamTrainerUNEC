@@ -23,8 +23,9 @@ def counts_by_pdf(db):
     """{pdf_id: {source: n}} for every library PDF that has any flagged question."""
     res = {}
     for key, info in SOURCES.items():
+        # `info['where']` comes only from the static SOURCES allowlist above.
         for r in db.query('SELECT q.pdf_id AS pid, COUNT(*) AS n FROM qstate q JOIN pdfs p ON p.id=q.pdf_id '
-                          'WHERE q.stale=0 AND q.qnum IS NOT NULL AND p.removed=0 AND ' + info['where'] +
+                          'WHERE q.stale=0 AND q.qnum IS NOT NULL AND p.removed=0 AND ' + info['where'] +  # nosec B608
                           ' GROUP BY q.pdf_id'):
             res.setdefault(r['pid'], {k: 0 for k in SOURCES})[key] = r['n']
     return res

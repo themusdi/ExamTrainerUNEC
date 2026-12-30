@@ -3,8 +3,15 @@
 This guide is for users installing a published Exam Trainer release. You do not need Flutter,
 Dart, Python, pip, PDFium or SQLite installed.
 
-Current testing release: **`v3.0.0-rc1`** (prerelease, not stable). Download all files from the
+Latest published release: **`v3.0.0-rc1`** (prerelease, not stable). Stable `v3.0.0` is not
+published yet. Download all files from the
 [GitHub Releases page](https://github.com/themusdi/ExamTrainerUNEC/releases).
+
+Future signed releases use the same package names with their release version (for example
+`exam-trainer-3.0.0-windows-x64-setup.exe`). They also include `SHA256SUMS.txt.asc` (GPG
+signature), `exam-trainer-release-signing-key.asc`, and build provenance attestations. The
+published `v3.0.0-rc1` release is unchanged: its Windows/macOS packages are unsigned and its
+Android APK uses an ephemeral test key.
 
 ## Verify downloads
 
@@ -29,6 +36,15 @@ Get-FileHash .\exam-trainer-3.0.0-rc1-windows-x64-setup.exe -Algorithm SHA256
 ```
 
 Compare the printed hash with the matching line in `SHA256SUMS.txt`.
+
+When a release includes `SHA256SUMS.txt.asc` and `exam-trainer-release-signing-key.asc`, also
+verify the GPG signature and (for public repositories) the build provenance attestation:
+
+```sh
+gpg --import exam-trainer-release-signing-key.asc
+gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
+gh attestation verify <release-asset> --repo themusdi/ExamTrainerUNEC
+```
 
 ## Windows 10/11 (x64)
 
@@ -104,11 +120,10 @@ Package: `exam-trainer-3.0.0-rc1-macos.dmg`
 2. Drag **Exam Trainer** into **Applications**.
 3. Open **Exam Trainer** from Applications.
 
-**Signing notice:** this testing DMG and app are unsigned/not notarized. Gatekeeper may block
-first launch or show a warning. Do not bypass security prompts unless you trust the source and
-understand the risk. Public distribution without warnings requires an Apple Developer ID
-certificate, code signing and notarization; see
-[DEVELOPMENT.md](DEVELOPMENT.md#apple-signing-and-notarization).
+**Signing notice (published RC1):** this testing DMG and app are unsigned and not notarized.
+Gatekeeper may block first launch or show a warning. Do not bypass security prompts unless you
+trust the source and understand the risk. Future signed releases are Developer ID signed,
+notarized and stapled by the release workflow; see [SIGNING.md](SIGNING.md).
 
 To remove the app, drag it to the Trash. Your data in
 `~/Library/Application Support/ExamTrainer` (or the legacy `~/.local/share/ExamTrainer`) is kept.
@@ -127,22 +142,21 @@ Use the actual filename `exam-trainer-3.0.0-rc1-android.apk`, or open the file o
 allow installation from that file manager. Minimum Android version: Android 7.0 (API 24).
 Architectures included: `arm64-v8a`, `armeabi-v7a`, `x86_64`.
 
-**Signing notice:** if the repository's Android release-signing secrets are configured, the APK
-is signed with the production key. Otherwise it is signed with an ephemeral CI test key. It is
-never signed with the Android Debug key, but a test-signed APK is not store-ready and cannot be
-upgraded in place by a production-signed APK. Check the release notes and
-`apksigner verify --print-certs` if in doubt. Uninstalling the app removes app-private data;
-export or back up anything you need first.
+**Signing notice (published RC1):** this APK is signed with an ephemeral CI test key, not a
+production key. It is never signed with the Android Debug key, but a test-signed APK is not
+store-ready and cannot be upgraded in place by a production-signed APK. Future signed releases
+build APK and AAB with the production keystore and check a pinned certificate SHA-256. Check the
+release notes and `apksigner verify --print-certs` if in doubt. Uninstalling the app removes
+app-private data; export or back up anything you need first.
 
 ## iOS
 
 Artifact: `exam-trainer-3.0.0-rc1-ios-unsigned.zip`
 
-This is an **unsigned build artifact only**. It is not installed through the App Store or
-TestFlight and cannot be installed on a normal device. To distribute on iOS, the owner must
-provide an Apple Developer team, signing certificate, provisioning profile, signed archive/IPA
-and App Store Connect metadata. See
-[DEVELOPMENT.md](DEVELOPMENT.md#apple-signing-and-notarization).
+This RC1 file is an **unsigned build artifact only**. It is not installed through the App Store
+or TestFlight and cannot be installed on a normal device. Future signed releases produce a
+signed `.ipa`; the owner must still provide an Apple Developer team, distribution certificate,
+provisioning profile, and upload the IPA to App Store Connect. See [SIGNING.md](SIGNING.md).
 
 ## First launch
 
@@ -166,7 +180,8 @@ and App Store Connect metadata. See
 - **macOS:** replace the app in Applications; user data is kept. Database migrations write a
   backup first.
 - **Android:** install a newer APK signed with the same key. Test-signed CI APKs cannot upgrade
-  to production-signed APKs; plan a clean install for production builds.
+  to production-signed APKs; plan a clean install for production builds. Keep the production
+  keystore backed up; losing it prevents future updates.
 
 ## Troubleshooting
 

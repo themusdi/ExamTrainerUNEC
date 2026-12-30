@@ -736,6 +736,28 @@ void main() {
       );
       expect(path, p.join(docs.path, 'exam-results-20261224-1200.pdf'));
     });
+
+    test('sanitizes suggested names before building fallback paths', () async {
+      final env = await M5Env.create(prefix: 'm7_save_safe_');
+      addTearDown(env.dispose);
+      final docs = Directory(p.join(env.dir.path, 'docs'))..createSync();
+      final service = FileSaveService(documentsDirectory: () async => docs);
+      final path = await service.pickSavePath(
+        title: 'Export results as PDF',
+        suggestedName: '../../evil.pdf',
+        typeLabel: 'PDF',
+        extensions: const ['pdf'],
+        defaultExtension: 'pdf',
+      );
+      expect(path, p.join(docs.path, 'evil.pdf'));
+      expect(
+        FileSaveService.sanitizeSuggestedName(r'..\..\evil.pdf'),
+        'evil.pdf',
+      );
+      expect(FileSaveService.sanitizeSuggestedName('a/b:c?.pdf'), 'b_c_.pdf');
+      expect(FileSaveService.sanitizeSuggestedName('   '), 'export');
+      expect(FileSaveService.sanitizeSuggestedName('CON.pdf'), '_CON.pdf');
+    });
   });
 
   test('defaultFilename matches Python export.default_filename', () {

@@ -185,6 +185,27 @@ void main() {
       ]);
       expect(utf8.decode(bytes.sublist(3)), 'x,y\r\n"a,b","q""z"\r\n');
     });
+
+    test('CSV neutralizes spreadsheet formula cells', () {
+      for (final raw in [
+        '=1+1',
+        '+SUM(A1)',
+        '-2+3',
+        '@SUM(A1)',
+        '\t=1+1',
+        ' =1+1',
+      ]) {
+        expect(CsvExporter.field(raw), startsWith("'"));
+      }
+      expect(CsvExporter.field('plain'), 'plain');
+      expect(CsvExporter.field(-5), '-5');
+      final bytes = CsvExporter.csvBytes([
+        ['x'],
+        ['=1+1'],
+        [' =2+2'],
+      ]);
+      expect(utf8.decode(bytes.sublist(3)), "x\r\n'=1+1\r\n' =2+2\r\n");
+    });
   });
 
   group('session persistence', () {

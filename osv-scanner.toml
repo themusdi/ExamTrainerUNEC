@@ -1,0 +1,4 @@
+# OSV-Scanner policy. Keep entries narrow, documented and reviewed.
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+reason = "No fixed Pillow release exists yet. The advisory only affects ImageMath integer divide/modulo; Exam Trainer does not call ImageMath on untrusted images. Recheck when a fixed Pillow release ships."

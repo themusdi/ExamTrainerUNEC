@@ -2,6 +2,10 @@
 # Build and verify the macOS disk image from the Flutter release app bundle.
 # Usage: packaging/macos/build_macos_dmg.sh <release-version>
 # Output: dist/macos/exam-trainer-<release-version>-macos.dmg
+#
+# Optional signed/notarized release flow:
+#   MACOS_SIGN_IDENTITY="Developer ID Application: ..." (required with MACOS_REQUIRE_SIGNING=1)
+#   MACOS_NOTARIZE=1 plus MACOS_NOTARY_KEY_PATH, MACOS_NOTARY_KEY_ID, MACOS_NOTARY_ISSUER_ID
 set -euo pipefail
 
 VERSION="${1:?usage: build_macos_dmg.sh <release-version>}"
@@ -9,10 +13,20 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 APP="${APP:-$ROOT/build/macos/Build/Products/Release/Exam Trainer.app}"
 OUT="${OUT:-$ROOT/dist/macos}"
 DMG="$OUT/exam-trainer-${VERSION}-macos.dmg"
+SIGN_IDENTITY="${MACOS_SIGN_IDENTITY:-}"
+REQUIRE_SIGNING="${MACOS_REQUIRE_SIGNING:-0}"
+NOTARIZE="${MACOS_NOTARIZE:-0}"
 
 if [ ! -d "$APP" ]; then
   echo "macOS app bundle not found at $APP" >&2
   exit 1
+fi
+if [ "$REQUIRE_SIGNING" = "1" ] && [ -z "$SIGN_IDENTITY" ]; then
+  echo "MACOS_REQUIRE_SIGNING=1 but MACOS_SIGN_IDENTITY is not set." >&2
+  exit 1
+fi
+if [ -n "$SIGN_IDENTITY" ]; then
+  bash "$ROOT/packaging/macos/sign_macos_app.sh" "$APP" "$SIGN_IDENTITY" "$ROOT/macos/Runner/Release.entitlements"
 fi
 
 mkdir -p "$OUT"
@@ -43,10 +57,42 @@ hdiutil create \
   "$DMG"
 hdiutil verify "$DMG"
 
+if [ -n "$SIGN_IDENTITY" ]; then
+  codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
+  codesign --verify --verbose=2 "$DMG"
+fi
+
+if [ "$NOTARIZE" = "1" ]; then
+  if [ -z "$SIGN_IDENTITY" ]; then
+    echo "MACOS_NOTARIZE=1 requires a signed app (MACOS_SIGN_IDENTITY)." >&2
+    exit 1
+  fi
+  : "${MACOS_NOTARY_KEY_PATH:?MACOS_NOTARY_KEY_PATH is required for notarization}"
+  : "${MACOS_NOTARY_KEY_ID:?MACOS_NOTARY_KEY_ID is required for notarization}"
+  : "${MACOS_NOTARY_ISSUER_ID:?MACOS_NOTARY_ISSUER_ID is required for notarization}"
+  if [ ! -f "$MACOS_NOTARY_KEY_PATH" ]; then
+    echo "Notary API key not found at $MACOS_NOTARY_KEY_PATH" >&2
+    exit 1
+  fi
+  xcrun notarytool submit "$DMG" \
+    --key "$MACOS_NOTARY_KEY_PATH" \
+    --key-id "$MACOS_NOTARY_KEY_ID" \
+    --issuer "$MACOS_NOTARY_ISSUER_ID" \
+    --wait
+  xcrun stapler staple "$DMG"
+  xcrun stapler validate "$DMG"
+fi
+
 # Mount read-only and verify the app bundle inside the DMG.
 hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$MOUNT" -quiet
 test -d "$MOUNT/Exam Trainer.app"
 test -L "$MOUNT/Applications"
+if [ -n "$SIGN_IDENTITY" ]; then
+  codesign --verify --deep --strict --verbose=2 "$MOUNT/Exam Trainer.app"
+fi
+if [ "$NOTARIZE" = "1" ]; then
+  spctl --assess --type execute --verbose=4 "$MOUNT/Exam Trainer.app"
+fi
 if [ -f "$ROOT/tool/verify_platform_artifacts.py" ] && command -v python3 >/dev/null 2>&1; then
   python3 "$ROOT/tool/verify_platform_artifacts.py" --platform macos --path "$MOUNT/Exam Trainer.app"
   python3 "$ROOT/tool/verify_pdfium_notices.py" --macos-app "$MOUNT/Exam Trainer.app"

@@ -8,9 +8,10 @@ The distributed application is built with Flutter. You do **not** need Flutter, 
 pip packages, PDFium or SQLite installed. Installers bundle the application, its native
 libraries, fonts and licence notices.
 
-> **Current testing release: `v3.0.0-rc1` prerelease.** Installers are for public testing, not
-> a stable release. Some packages are unsigned or test-signed. Use disposable test data and keep
-> your own backups. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
+> **Latest published release: `v3.0.0-rc1` prerelease.** Stable `v3.0.0` is **not published yet**.
+> Signed release automation for all platforms is prepared, but it needs owner signing
+> credentials and has not run. The published RC1 packages remain unsigned or test-signed. Use
+> disposable test data and keep your own backups. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Download and install
 
@@ -28,8 +29,9 @@ listed with a `SHA256SUMS.txt` file.
 | iOS (developer artifact) | `exam-trainer-3.0.0-rc1-ios-unsigned.zip` | **Not installable on a device.** It is an unsigned build artifact for inspection and signing preparation. |
 
 Full instructions, checksum checks, update and uninstall details are in
-[docs/INSTALL.md](docs/INSTALL.md). Build and signing details are in
-[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+[docs/INSTALL.md](docs/INSTALL.md). Build details are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Security, signing, and release details are in [docs/SECURITY.md](docs/SECURITY.md),
+[docs/SIGNING.md](docs/SIGNING.md), and [docs/RELEASE.md](docs/RELEASE.md).
 
 ## What the application does
 
@@ -66,18 +68,21 @@ in a `data` folder beside the executable.
 
 ## Important testing notes
 
-- **Windows installer:** unsigned, so Windows SmartScreen may show a warning. The installer and
-  uninstaller never delete `%APPDATA%\ExamTrainer`.
+- **Windows installer:** the published RC1 installer is unsigned, so Windows SmartScreen may
+  show a warning. The installer and uninstaller never delete `%APPDATA%\ExamTrainer`. Future
+  signed releases use Authenticode and verify the signer certificate fingerprint in CI.
 - **Linux packages:** AppImage and `.deb` include PDFium, SQLite, the PDFium gate and notices.
-  They require a normal GTK 3/X11 desktop; the `.deb` declares its system dependencies.
-- **macOS:** the DMG is unsigned and not notarized. Apple signing and notarization are still
-  required before normal public distribution without Gatekeeper warnings.
-- **Android:** the APK is signed with a production key only when the repository's Android signing
-  secrets are configured. Otherwise CI signs it with an ephemeral test key. It is not Android
-  Debug-signed and not store-ready in that fallback case.
-- **iOS:** the attached zip is unsigned and cannot be installed through TestFlight or the App
-  Store. Apple certificates, provisioning profiles and App Store Connect upload remain owner
-  actions.
+  They require a normal GTK 3/X11 desktop; the `.deb` declares its system dependencies. Future
+  releases sign `SHA256SUMS.txt` with GPG and provide build provenance.
+- **macOS:** the published RC1 DMG is unsigned and not notarized. The release workflow now adds
+  Developer ID signing, Hardened Runtime, notarization and stapling when Apple credentials are
+  configured.
+- **Android:** validation builds use an ephemeral test key. The signed release workflow builds
+  APK and AAB with a production keystore and checks a pinned certificate fingerprint. Without
+  owner credentials, no production-signed Android package is produced.
+- **iOS:** the published RC1 zip is unsigned and cannot be installed through TestFlight or the
+  App Store. The release workflow builds a signed IPA when owner Apple credentials are configured;
+  upload to TestFlight/App Store Connect remains an owner action.
 - No real UNEC exam PDF is redistributed. Use your own permitted PDFs or the synthetic sample in
   `flutter/test/fixtures/pdf/sample_40.pdf`.
 
@@ -87,9 +92,9 @@ in a `data` folder beside the executable.
 |---|---|---|---|
 | Windows x64 | Inno Setup `.exe` | Build, packaging, silent install/update/uninstall and data-preservation smoke | GUI runtime not verified on a real Windows desktop in CI |
 | Linux x64 | AppImage and `.deb` | Build, package content/desktop-entry checks, launch smoke under Xvfb | Full manual GUI walkthrough not repeated on every package; see checklist |
-| macOS | `.dmg` | Build, DMG mount/content checks, framework and notice checks | Not launched on a real Mac in CI; unsigned and not notarized |
-| Android | `.apk` | Build, native library/notice checks, certificate check | Not installed on a physical device |
-| iOS | Unsigned `.zip` | Unsigned release build and packaging checks | Not signed, archived for distribution or run on a device |
+| macOS | `.dmg` | Build, DMG mount/content checks, framework and notice checks; signed release path adds codesign/notarization/stapling checks (not yet run with credentials) | Not launched on a real Mac in CI; published RC1 is unsigned and not notarized |
+| Android | `.apk` (validation), `.apk` + `.aab` (signed release) | Build, native library/notice checks, certificate check; signed path pins certificate SHA-256 (not yet run with credentials) | Not installed on a physical device |
+| iOS | Unsigned `.zip` (validation), signed `.ipa` (release) | Unsigned build checks; signed path verifies codesign/profile/team (not yet run with credentials) | Not run on a physical device; TestFlight/App Store upload is an owner action |
 
 See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for the remaining owner actions and
 stable-release criteria.
@@ -99,6 +104,9 @@ stable-release criteria.
 - [Installation guide](docs/INSTALL.md)
 - [Known limitations](docs/KNOWN_LIMITATIONS.md)
 - [Development and build guide](docs/DEVELOPMENT.md)
+- [Security architecture and audit](docs/SECURITY.md)
+- [Signing setup and credentials](docs/SIGNING.md)
+- [Release, verification and recovery](docs/RELEASE.md)
 - [Third-party notices](flutter/THIRD_PARTY_NOTICES.md)
 - [Changelog](CHANGELOG.md)
 - [License](LICENSE)

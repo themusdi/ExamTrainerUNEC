@@ -1,5 +1,50 @@
 # Changelog
 
+## 3.0.0 - Unreleased (not published)
+
+Security, CI/CD, signing, and release-engineering work. No stable `v3.0.0` release is published.
+`v3.0.0-rc1` remains unchanged.
+
+### Security fixes
+
+- Neutralised CSV formula injection in Python and Flutter exports; added tests.
+- Validated SHA-256 digests before building parse-cache paths; invalid stored digests are rehashed.
+- Sanitised export fallback filenames against path traversal, control characters, and Windows
+  reserved device names.
+- Marked the non-security SHA-1 question fingerprint with `usedforsecurity=False` and documented
+  allowlisted SQL identifiers flagged by Bandit.
+- Pinned Python runtime dependencies, including Pillow 13.0.0, which fixes 84 OSV advisories.
+- Pinned and SHA-256-verified the AppImageKit `appimagetool` download.
+- Disabled Android backup and cleartext traffic; enabled macOS Hardened Runtime.
+- Added unit tests for CSV neutralisation, cache-path validation, invalid known hashes, and save
+  filename sanitisation.
+
+### CI/CD and release integrity
+
+- Split pull-request validation from signed release builds; PR workflows have no signing secrets.
+- Added a protected `release` environment workflow for signed Linux, Windows, macOS, Android and
+  iOS builds, with tag/version/build-number validation and no release overwrite or `--clobber`.
+- Pinned all third-party actions to commit SHAs, minimized permissions, added concurrency limits
+  and timeouts.
+- Added Gitleaks, OSV-Scanner, Bandit, CodeQL, and Dependabot; documented Trivy and Semgrep local
+  checks.
+- Added independent SHA-256 verification, GPG-signed checksums, and build provenance attestations.
+- Version bumped to `3.0.0+3` (build 3, above frozen RC1 build 2).
+
+### Signing integration (credentials required to run)
+
+- Windows Authenticode signing and verification of binaries, installer, and uninstaller.
+- macOS Developer ID signing, Hardened Runtime, notarization, stapling, and Gatekeeper checks.
+- Android APK/AAB production signing with pinned certificate SHA-256.
+- iOS archive/export of a signed IPA with profile/team verification.
+- Linux GPG checksum signing, public-key export, and independent verification.
+
+### Documentation
+
+- Added [docs/SECURITY.md](docs/SECURITY.md), [docs/SIGNING.md](docs/SIGNING.md), and
+  [docs/RELEASE.md](docs/RELEASE.md); updated install, development, and limitation guides.
+- Preserved the Phase 0 audit documents under `docs/audit/` as historical baseline material.
+
 ## 3.0.0-rc1 - 2026-12-29
 
 First installer-testing prerelease. This is not a stable release.

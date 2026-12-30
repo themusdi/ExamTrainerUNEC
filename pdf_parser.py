@@ -173,7 +173,9 @@ def _items_sig(items):
 def fingerprint(q):
     """Identity of a question that does not depend on its number or on which variant is correct."""
     sig = _items_sig(q['stem']) + '##' + '##'.join(_items_sig(o['items']) for o in q['opts'])
-    return hashlib.sha1(sig.encode('utf-8')).hexdigest()[:16]
+    # Non-security identity fingerprint; usedforsecurity=False states that intent.
+    # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
+    return hashlib.sha1(sig.encode('utf-8'), usedforsecurity=False).hexdigest()[:16]
 
 
 def file_sha256(path, progress=None, chunk=1 << 20):
@@ -191,8 +193,14 @@ def file_sha256(path, progress=None, chunk=1 << 20):
     return h.hexdigest()
 
 
+_SHA256_RE = re.compile(r'[0-9a-fA-F]{64}')
+
+
 def _cache_path(cache_dir, sha):
-    return Path(cache_dir) / f'{sha}.v{PARSER_VERSION}.json.gz'
+    """Cache path for a validated SHA-256 digest; rejects path traversal."""
+    if not isinstance(sha, str) or not _SHA256_RE.fullmatch(sha):
+        raise ValueError('Invalid SHA-256 digest for parse cache path')
+    return Path(cache_dir) / f'{sha.lower()}.v{PARSER_VERSION}.json.gz'
 
 
 def _read_cache(p):

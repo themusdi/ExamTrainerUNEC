@@ -241,9 +241,19 @@ def export_results_pdf(path, session, meta, which='all', notes=None, progress=No
 
 
 # ----------------------------------------------------------------------------- CSV
+def _csv_cell(value):
+    """Neutralise spreadsheet formula injection in text cells."""
+    if isinstance(value, str) and value:
+        stripped = value.lstrip(' \t\r\n')
+        if value[0] in '\t\r' or stripped.startswith(('=', '+', '-', '@')):
+            return "'" + value
+    return value
+
+
 def _csv(path, rows):
+    safe_rows = ([_csv_cell(cell) for cell in row] for row in rows)
     with open(path, 'w', newline='', encoding='utf-8-sig') as f:      # utf-8-sig: Excel opens it correctly
-        csv.writer(f).writerows(rows)
+        csv.writer(f).writerows(safe_rows)
 
 
 def export_history_csv(path, exams):

@@ -13,6 +13,15 @@ __pycache__/
 *.keystore
 *.p12
 *.pfx
+*.p8
+*.pem
+*.key
+*.gpg
+*.asc
+*.mobileprovision
+*.provisionprofile
+*.cer
+*.der
 key.properties
 
 # Flutter

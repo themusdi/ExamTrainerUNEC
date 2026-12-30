@@ -308,8 +308,9 @@ class Database:
         if 'path' in fields:
             fields['path'] = os.path.abspath(str(fields['path']))
             fields['path_key'] = path_key(fields['path'])
-        sets = ', '.join(f'{k}=?' for k in fields)
-        self.execute(f'UPDATE pdfs SET {sets} WHERE id=?', (*fields.values(), pdf_id))
+        # Field names are restricted to _PDF_FIELDS above; values stay bound.
+        sets = ', '.join(f'{k}=?' for k in fields)  # nosec B608
+        self.execute(f'UPDATE pdfs SET {sets} WHERE id=?', (*fields.values(), pdf_id))  # nosec B608
 
     def remove_pdf(self, pdf_id):
         """Soft delete: hides the PDF from the library but keeps all history, notes and statistics."""
@@ -363,7 +364,8 @@ class Database:
         with self.lock, self.conn:
             self.conn.execute('INSERT OR IGNORE INTO qstate(pdf_id,fp,qnum,updated_at) VALUES(?,?,?,?)',
                               (pdf_id, fp, qnum, ts))
-            self.conn.execute(f'UPDATE qstate SET {field}=?, qnum=?, stale=0, updated_at=? '
+            # Field name is restricted to QFLAGS / 'note' above; values stay bound.
+            self.conn.execute(f'UPDATE qstate SET {field}=?, qnum=?, stale=0, updated_at=? '  # nosec B608
                               'WHERE pdf_id=? AND fp=?', (value, qnum, ts, pdf_id, fp))
 
     def record_results(self, pdf_id, revision, results):
@@ -399,13 +401,14 @@ class Database:
                               "WHERE pdf_id=? AND fp=?", common)
 
     def list_q(self, pdf_id=None, where='1=1', params=(), order='p.name COLLATE NOCASE, q.qnum'):
+        # `where` and `order` are internal allowlisted SQL fragments (revision.SOURCES).
         sql = ('SELECT q.*, p.name AS pdf_name FROM qstate q JOIN pdfs p ON p.id=q.pdf_id '
-               'WHERE q.stale=0 AND q.qnum IS NOT NULL AND p.removed=0 AND (' + where + ')')
+               'WHERE q.stale=0 AND q.qnum IS NOT NULL AND p.removed=0 AND (' + where + ')')  # nosec B608
         args = list(params)
         if pdf_id:
             sql += ' AND q.pdf_id=?'
             args.append(pdf_id)
-        return self.query(sql + ' ORDER BY ' + order, args)
+        return self.query(sql + ' ORDER BY ' + order, args)  # nosec B608
 
     # ------------------------------------------------------------------ exams / history
     def save_exam(self, exam, answers):
@@ -414,8 +417,9 @@ class Database:
         cols = ('pdf_id', 'pdf_name', 'mode', 'kind', 'source', 'started_at', 'finished_at', 'n_questions',
                 'correct', 'wrong', 'unanswered', 'score', 'duration', 'config')
         with self.lock, self.conn:
+            # Column names are the fixed tuple above; values stay bound.
             cur = self.conn.execute(
-                f'INSERT INTO exams({",".join(cols)}) VALUES({",".join("?" * len(cols))})',
+                f'INSERT INTO exams({",".join(cols)}) VALUES({",".join("?" * len(cols))})',  # nosec B608
                 [exam.get(c) for c in cols])
             eid = cur.lastrowid
             self.conn.executemany(
