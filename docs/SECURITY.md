@@ -117,9 +117,10 @@ Flutter installers.
   broader real PDF corpus still need owner testing. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 - **macOS one-hour delay report.** Available CI timestamps show queueing and a cancelled
   pull-request job (a macOS job waited about 5 minutes in queue; another sat 15 minutes without
-  steps before cancellation), while actual macOS build steps took about 4 minutes. The app
-  startup path performs no network calls and PDFium loads lazily. No evidence of a one-hour
-  application startup delay was found; a real Mac trace is still needed if it recurs.
+  steps before cancellation), while actual macOS build steps took about 4 minutes. The desktop
+  startup path performs no network calls and PDFium loads lazily. On iOS and Android the
+  Superwall SDK contacts Superwall after configuration. No evidence of a one-hour application
+  startup delay was found; a real Mac trace is still needed if it recurs.
 
 ## Security testing commands
 

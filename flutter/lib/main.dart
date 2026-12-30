@@ -12,10 +12,13 @@ import 'services/import_service.dart';
 import 'services/legacy_settings_importer.dart';
 import 'services/library_service.dart';
 import 'services/settings_service.dart';
+import 'services/superwall_service.dart';
 import 'services/window_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  SuperwallService.configure();
+  SuperwallService.startDeepLinkHandling();
 
   // Desktop window setup must happen before the first frame. A failure here
   // falls back to a normal Flutter window instead of failing startup.

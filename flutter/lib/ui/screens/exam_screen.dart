@@ -10,6 +10,7 @@ import '../../controllers/exam_flow_controller.dart';
 import '../../controllers/results_controller.dart';
 import '../../core/formatters.dart';
 import '../../data/models/exam_models.dart';
+import '../../services/superwall_service.dart';
 import '../dialogs/confirm_dialogs.dart';
 import '../dialogs/note_dialog.dart';
 import '../dialogs/overview_dialog.dart';
@@ -191,6 +192,7 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
     try {
       final examId = await controller.finish();
       appState.examFlow?.recordFinished(controller.session, examId);
+      SuperwallService.recordExamCompleted();
       await appState.exitFullscreenIfAuto();
       if (!mounted) return;
       Navigator.of(context).pushReplacementNamed(

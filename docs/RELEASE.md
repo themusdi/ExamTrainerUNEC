@@ -133,7 +133,8 @@ Timestamps show queueing and cancellation rather than app startup:
 - release run `52534545742`: macOS job created `13:54:11Z`, started `13:54:23Z`; macOS build took
   about 4 min 01 s, DMG 16 s, publish 45 s.
 
-The app startup path initializes local paths, SQLite, settings, and automatic backup, then starts
-the UI. It performs no network calls; PDFium loads lazily. No evidence of a one-hour application
+The desktop startup path initializes local paths, SQLite, settings, and automatic backup, then
+starts the UI. It performs no network calls; PDFium loads lazily. On iOS and Android, the
+Superwall SDK starts network requests after configuration. No evidence of a one-hour application
 startup delay was found. If it recurs on a real Mac, capture the startup timeline with Console or
 Activity Monitor and the exact DMG/version before changing code.
