@@ -393,33 +393,9 @@ jobs:
           profile: pixel_6
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: |
-            set -euo pipefail
-            APK="$(find android-artifact -name 'app-release.apk' -type f | head -1)"
-            test -n "$APK"
-            APK="$PWD/$APK"
-            SERIAL="$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')"
-            test -n "$SERIAL"
-            echo "Emulator serial: $SERIAL"
-            cd flutter
-            echo '=== Integration workflow: Home -> Settings ==='
-            flutter test integration_test/app_test.dart -d "$SERIAL"
-            echo '=== Install and launch release APK ==='
-            adb -s "$SERIAL" uninstall com.examtrainer.examtrainer >/dev/null 2>&1 || true
-            adb -s "$SERIAL" install "$APK"
-            adb -s "$SERIAL" logcat -c
-            adb -s "$SERIAL" shell am start -W -n com.examtrainer.examtrainer/.MainActivity
-            sleep 10
-            PID="$(adb -s "$SERIAL" shell pidof com.examtrainer.examtrainer | tr -d '\r')"
-            test -n "$PID"
-            ACTIVITY="$RUNNER_TEMP/activity.txt"
-            adb -s "$SERIAL" shell dumpsys activity activities > "$ACTIVITY"
-            grep -E 'mResumedActivity|topResumedActivity' "$ACTIVITY" | grep -q 'com.examtrainer.examtrainer'
-            if adb -s "$SERIAL" logcat -d -t 300 | grep -q 'FATAL EXCEPTION'; then
-              adb -s "$SERIAL" logcat -d -t 300
-              exit 1
-            fi
-            echo "Android emulator smoke passed: debug integration workflow and release APK launch (PID $PID)."
+          # The action executes each script line in a separate `sh -c`; keep the
+          # complete bash workflow in the checked-in script instead.
+          script: bash flutter/tool/smoke_android_emulator.sh
 
   ios-simulator:
     name: iOS simulator install and workflow smoke
@@ -446,20 +422,36 @@ jobs:
           xcodebuild -version
       - name: Install Dart dependencies
         run: flutter pub get
-      - name: Boot simulator and run app workflows
+      - name: Boot an available iPhone simulator
         shell: bash
         run: |
           set -euo pipefail
           UDID="$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(dev['udid'] for rt in sorted(d, reverse=True) if 'iOS' in rt for dev in d[rt] if dev.get('isAvailable') and 'iPhone' in dev.get('name','')))")"
-          echo "Simulator UDID: $UDID"
+          echo "Selected simulator: $UDID"
+          echo "IOS_SIM_UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          echo '=== Integration workflow: Home -> Settings ==='
-          flutter test integration_test/app_test.dart -d "$UDID"
-          echo '=== Installed app container and normal launch ==='
-          xcrun simctl get_app_container "$UDID" com.examtrainer.examtrainer
-          xcrun simctl launch "$UDID" com.examtrainer.examtrainer
+          SIM_UDID="$UDID" python3 -c "import os,subprocess; subprocess.run(['xcrun','simctl','bootstatus',os.environ['SIM_UDID'],'-b'], timeout=240, check=True)"
+          xcrun simctl list devices booted
+      - name: Build iOS simulator app
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -c "import subprocess; subprocess.run(['flutter','build','ios','--simulator','--debug','--no-codesign'], timeout=900, check=True)"
+      - name: Install and launch simulator app
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="build/ios/iphonesimulator/Runner.app"
+          test -d "$APP"
+          xcrun simctl install "$IOS_SIM_UDID" "$APP"
+          xcrun simctl launch "$IOS_SIM_UDID" com.examtrainer.examtrainer
           sleep 8
-          xcrun simctl spawn "$UDID" launchctl list | grep -q 'com.examtrainer.examtrainer'
-          xcrun simctl terminate "$UDID" com.examtrainer.examtrainer >/dev/null 2>&1 || true
-          echo "iOS simulator smoke passed for $UDID."
+          xcrun simctl spawn "$IOS_SIM_UDID" launchctl list | grep -q 'com.examtrainer.examtrainer'
+          xcrun simctl terminate "$IOS_SIM_UDID" com.examtrainer.examtrainer >/dev/null 2>&1 || true
+          echo "Installed simulator app launched and stayed running."
+      - name: Run integration workflow on simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          SIM_UDID="$IOS_SIM_UDID" python3 -c "import os,subprocess; subprocess.run(['flutter','test','integration_test/app_test.dart','-d',os.environ['SIM_UDID']], timeout=600, check=True)"
+          echo "iOS simulator integration workflow passed."

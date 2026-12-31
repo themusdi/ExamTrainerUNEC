@@ -61,7 +61,7 @@ Stable version `3.0.0` produces:
 - `exam-trainer-3.0.0-windows-x64-setup.exe`
 - `exam-trainer-3.0.0-linux-x86_64.AppImage`
 - `exam-trainer_3.0.0_amd64.deb`
-- `exam-trainer-3.0.0-macos-x64.dmg`
+- `exam-trainer-3.0.0-macos-universal.dmg`
 - `exam-trainer-3.0.0-android.apk`
 - `exam-trainer-3.0.0-android.aab`
 - `exam-trainer-3.0.0-ios.ipa`
@@ -75,11 +75,11 @@ the validated tag version.
 The release workflow verifies before publishing:
 
 - native libraries, PDFium notices, and platform bundle contents;
-- Linux package contents and launch smoke under Xvfb;
+- Linux package contents, system-wide `.deb` install and launch smoke under Xvfb;
 - Windows Authenticode signatures (application, DLLs, installer, uninstaller), pinning the
   signer certificate SHA-256;
-- macOS Developer ID signature, Hardened Runtime, notarization, stapling, and Gatekeeper
-  assessment;
+- macOS universal architecture (`x86_64` and `arm64` in every Mach-O), Developer ID signature,
+  Hardened Runtime, notarization, stapling, and Gatekeeper assessment;
 - Android APK and AAB signatures and signer certificate SHA-256 pin;
 - iOS IPA signature, profile team, and distribution entitlements;
 - `sha256sum --check SHA256SUMS.txt`;

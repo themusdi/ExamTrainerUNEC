@@ -99,12 +99,25 @@ the AppImageKit continuous release and verifies a pinned SHA-256 before running 
 Debian package with `dpkg-deb`. The package includes the app bundle, `exam-trainer.desktop`
 launcher and 512px application icon. The macOS DMG script optionally signs nested code and the app
 with Hardened Runtime, creates a DMG with an Applications shortcut, signs/notarizes/staples the
-DMG, and mounts it read-only to verify the app, frameworks and notices. Linux launch smoke test:
-`bash tool/smoke_linux_package.sh <installed-or-extracted-exam_trainer-or-AppRun>`.
+DMG, and mounts it read-only to verify the app, frameworks and notices. The DMG script detects
+`universal` (x86_64 + arm64), `x64` or `arm64` from the main binary, checks every Mach-O in the
+bundle with `tool/verify_macos_archs.sh`, and names the output
+`exam-trainer-<version>-macos-<arch>.dmg`. CI release builds require a universal app.
+
+Launch smoke tests:
+
+- Linux: `bash tool/smoke_linux_package.sh <installed-or-extracted-exam_trainer-or-AppRun>`.
+- macOS: `bash tool/smoke_macos_dmg.sh dist/macos/exam-trainer-<version>-macos-universal.dmg`
+  (mount, copy out like an Applications install, launch, and confirm it stays running).
+- Windows: CI installs the Inno Setup package silently and starts the installed executable.
+- Android/iOS: `flutter.yml` runs the Home -> Settings integration test plus a release APK
+  launch on an Android emulator, and the integration test plus normal app launch on an iOS
+  simulator. These are emulator/simulator checks, not physical-device tests.
 
 Verification helpers:
 
 - `python tool/verify_platform_artifacts.py --platform <linux|windows|macos|ios|android> --path <artifact>`
+- `bash tool/verify_macos_archs.sh "<Exam Trainer.app>" universal|x64|arm64`
 - `python tool/verify_pdfium_notices.py --all` or a platform-specific flag
 - `flutter/tool/pdf_parity/` (legacy parity tooling; needs Python PDF libraries)
 

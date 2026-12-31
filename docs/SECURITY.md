@@ -121,8 +121,9 @@ Flutter installers.
   production, and Linux GPG credentials are not present in this repository or environment.
   The signed release workflow has not executed with real credentials. No signature is fabricated,
   and `v3.0.0-rc1` remains unchanged and unsigned/test-signed as originally published.
-- **Platform runtime verification.** CI builds and packaging checks pass on free runners, but
-  physical Android/iOS devices, clean-machine Windows/macOS GUI behavior, store review, and the
+- **Platform runtime verification.** CI runs desktop install/launch smokes and Android/iOS
+  emulator/simulator workflows on free runners, but physical Android/iOS devices, manual
+  clean-machine Windows/macOS GUI behavior, store review, and the
   broader real PDF corpus still need owner testing. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 - **macOS one-hour delay report.** Available CI timestamps show queueing and a cancelled
   pull-request job (a macOS job waited about 5 minutes in queue; another sat 15 minutes without

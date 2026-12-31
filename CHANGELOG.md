@@ -5,6 +5,18 @@
 Security, CI/CD, signing, and release-engineering work. No stable `v3.0.0` release is published.
 `v3.0.0-rc1` remains unchanged.
 
+### Final real-world validation and release preparation
+
+- Added clean-install launch smokes to CI: system-wide Linux `.deb` install and AppImage
+  runtime launch under Xvfb, Windows installed-app launch, and macOS copy-from-DMG launch.
+- Added an Android 15 emulator job (Home -> Settings integration workflow plus release APK
+  install and launch) and an iOS simulator job (integration workflow plus normal app launch).
+- Made the macOS DMG universal: release builds are checked slice-by-slice for `x86_64` and
+  `arm64`, the asset is named `-macos-universal.dmg`, and the update checker offers an explicit
+  `universal` asset to Intel and Apple Silicon only.
+- Documented Android 8.0 (API 26) as the real minimum version, matching the Superwall SDK.
+- Updated release-readiness reports with PR, CI, signing and remaining-blocker evidence.
+
 ### Validation and hardening milestone
 
 - Re-checked the original parser and every historical fixture. All fixtures that produced a

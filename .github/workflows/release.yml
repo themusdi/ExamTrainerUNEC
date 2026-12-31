@@ -709,7 +709,7 @@ jobs:
           - \`exam-trainer-${V}-linux-x86_64.AppImage\` - Linux x64 AppImage bundle. Requires FUSE or \`--appimage-extract-and-run\`, and a GTK 3/X11 desktop.
           - \`exam-trainer_${V}_amd64.deb\` - Debian/Ubuntu amd64 package. User data in \`~/.local/share/ExamTrainer\` is preserved on removal.
           - \`exam-trainer-${V}-macos-universal.dmg\` - macOS 12+ Universal (x86_64 + arm64) DMG. Signed with Developer ID, Hardened Runtime enabled, notarized and stapled.
-          - \`exam-trainer-${V}-android.apk\` - Android 7.0+ APK signed with the production release key. Certificate SHA-256 is verified against \`ANDROID_CERT_SHA256\`.
+          - \`exam-trainer-${V}-android.apk\` - Android 8.0+ APK signed with the production release key. Certificate SHA-256 is verified against \`ANDROID_CERT_SHA256\`.
           - \`exam-trainer-${V}-android.aab\` - Android App Bundle signed with the same key for Google Play upload. Keep the same keystore for every future update.
           - \`exam-trainer-${V}-ios.ipa\` - signed iOS distribution IPA for TestFlight/App Store Connect upload. The owner must upload it with Xcode Organizer or Transporter.
           - \`SHA256SUMS.txt\`, \`SHA256SUMS.txt.asc\` and \`exam-trainer-release-signing-key.asc\` - SHA-256 checksums, detached GPG signature and public verification key.
