@@ -30,7 +30,13 @@ const String updateRepository = 'themusdi/ExamTrainerUNEC';
 /// Settings key used to remember the last automatic check time.
 const String updateLastCheckSetting = 'update_last_check';
 
+/// Maximum accepted GitHub API response size (2 MiB).
+const int maxUpdateResponseBytes = 2 * 1024 * 1024;
+
 /// Semantic version (major.minor.patch with optional prerelease and build).
+///
+/// Follows Semantic Versioning 2.0.0 for syntax and precedence. Build metadata
+/// is validated but ignored in comparisons, as the specification requires.
 class AppSemVer implements Comparable<AppSemVer> {
   const AppSemVer(this.major, this.minor, this.patch, {this.prerelease});
 
@@ -39,28 +45,23 @@ class AppSemVer implements Comparable<AppSemVer> {
   final int patch;
   final String? prerelease;
 
+  static final RegExp _pattern = RegExp(
+    r'^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+    r'(?:-((?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+    r'(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?'
+    r'(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$',
+  );
+
   static AppSemVer? tryParse(String input) {
     var text = input.trim();
     if (text.startsWith('v') || text.startsWith('V')) text = text.substring(1);
-    final plus = text.indexOf('+');
-    if (plus >= 0) text = text.substring(0, plus);
-    String? pre;
-    final dash = text.indexOf('-');
-    if (dash >= 0) {
-      pre = text.substring(dash + 1);
-      text = text.substring(0, dash);
-      if (pre.isEmpty) return null;
-    }
-    final parts = text.split('.');
-    if (parts.length != 3) return null;
-    final nums = <int>[];
-    for (final part in parts) {
-      if (!RegExp(r'^\d+$').hasMatch(part)) return null;
-      final value = int.tryParse(part);
-      if (value == null) return null;
-      nums.add(value);
-    }
-    return AppSemVer(nums[0], nums[1], nums[2], prerelease: pre);
+    final match = _pattern.firstMatch(text);
+    if (match == null) return null;
+    final major = int.tryParse(match.group(1)!);
+    final minor = int.tryParse(match.group(2)!);
+    final patch = int.tryParse(match.group(3)!);
+    if (major == null || minor == null || patch == null) return null;
+    return AppSemVer(major, minor, patch, prerelease: match.group(4));
   }
 
   bool get isPrerelease => prerelease != null;
@@ -308,7 +309,7 @@ class UpdateService {
   static Uri get releasesUri => Uri.https(
     'api.github.com',
     '/repos/$updateRepository/releases',
-    {'per_page': '30'},
+    {'per_page': '100'},
   );
 
   /// Checks for updates. Automatic calls are skipped if less than
@@ -318,10 +319,14 @@ class UpdateService {
   /// throws; failures are returned as an error [UpdateCheckResult].
   Future<UpdateCheckResult?> checkForUpdates({bool manual = false}) async {
     if (!manual) {
-      final last = await _lastCheckTime();
-      final now = _now();
-      if (last != null && now.difference(last) < checkInterval) {
-        return _lastResult;
+      try {
+        final last = await _lastCheckTime();
+        final now = _now();
+        if (last != null && now.difference(last) < checkInterval) {
+          return _lastResult;
+        }
+      } catch (_) {
+        // A damaged setting must not block the check or the app.
       }
     }
     final checkedAt = _now();
@@ -397,7 +402,7 @@ class UpdateService {
       final version = AppSemVer.tryParse(tag);
       if (version == null || version.isPrerelease) continue;
       final htmlUrl = entry['html_url'];
-      if (htmlUrl is! String || htmlUrl.isEmpty) continue;
+      if (htmlUrl is! String || !_isHttpsUrl(htmlUrl)) continue;
       final assets = <UpdateAsset>[];
       final rawAssets = entry['assets'];
       if (rawAssets is List) {
@@ -405,7 +410,7 @@ class UpdateService {
           if (asset is! Map) continue;
           final name = asset['name'];
           final url = asset['browser_download_url'];
-          if (name is! String || url is! String || url.isEmpty) continue;
+          if (name is! String || url is! String || !_isHttpsUrl(url)) continue;
           final size = asset['size'];
           assets.add(
             UpdateAsset(
@@ -492,20 +497,39 @@ class UpdateService {
     mode: url_launcher.LaunchMode.externalApplication,
   );
 
-  static Future<String> _defaultFetch(Uri uri) async {
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 8)
-      ..userAgent = 'ExamTrainer/${AppConfig.appVersion}';
+  static Future<String> _defaultFetch(Uri uri) => fetchReleases(uri);
+
+  /// Fetches the releases JSON with a bounded response size and friendly HTTP
+  /// errors. Public so tests can point it at a local HTTP server.
+  static Future<String> fetchReleases(Uri uri, {HttpClient? client}) async {
+    final httpClient =
+        client ??
+        (HttpClient()
+          ..connectionTimeout = const Duration(seconds: 8)
+          ..userAgent = 'ExamTrainer/${AppConfig.appVersion}');
+    final ownsClient = client == null;
     try {
-      final request = await client.getUrl(uri);
+      final request = await httpClient.getUrl(uri);
       request.headers.set(
         HttpHeaders.acceptHeader,
         'application/vnd.github+json',
       );
       request.headers.set('X-GitHub-Api-Version', '2022-11-28');
       final response = await request.close();
-      final text = await response.transform(utf8.decoder).join();
-      if (text.length > 2 * 1024 * 1024) {
+      final bytes = <int>[];
+      await for (final chunk in response) {
+        if (bytes.length + chunk.length > maxUpdateResponseBytes) {
+          // Leaving the await-for cancels the response stream.
+          throw const UpdateFetchException(
+            'The update server returned an unexpected response.',
+          );
+        }
+        bytes.addAll(chunk);
+      }
+      String text;
+      try {
+        text = utf8.decode(bytes);
+      } on FormatException {
         throw const UpdateFetchException(
           'The update server returned an unexpected response.',
         );
@@ -513,7 +537,13 @@ class UpdateService {
       if (response.statusCode == 200) return text;
       if (response.statusCode == 403 || response.statusCode == 429) {
         final remaining = response.headers.value('x-ratelimit-remaining');
-        final isLimit = response.statusCode == 429 || remaining == '0';
+        final retryAfter = response.headers.value('retry-after');
+        final mentionsLimit = text.toLowerCase().contains('rate limit');
+        final isLimit =
+            response.statusCode == 429 ||
+            remaining == '0' ||
+            retryAfter != null ||
+            mentionsLimit;
         throw UpdateFetchException(
           isLimit
               ? 'GitHub rate limit reached. Try again later.'
@@ -531,65 +561,89 @@ class UpdateService {
         'Try again later.',
       );
     } finally {
-      client.close(force: true);
+      if (ownsClient) httpClient.close(force: true);
     }
   }
 }
 
+bool _isHttpsUrl(String value) {
+  final uri = Uri.tryParse(value);
+  return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
+}
+
 String _normAssetName(String name) => name.toLowerCase();
+
+bool _hasBoundaryToken(String name, String token) =>
+    RegExp('(^|[^a-z0-9])${RegExp.escape(token)}(?=\$|[^a-z0-9])')
+        .hasMatch(name);
+
+/// `x86` is not the same architecture token as `x86_64`.
+bool _hasStandaloneX86(String name) =>
+    RegExp(r'(^|[^a-z0-9])x86(?=$|[^a-z0-9])').hasMatch(name) &&
+    !_hasBoundaryToken(name, 'x86_64');
+
+const List<String> _allArchTokens = [
+  'x64',
+  'x86_64',
+  'amd64',
+  'x86',
+  'ia32',
+  'win32',
+  'arm64',
+  'aarch64',
+  'armv7',
+  'arm',
+];
 
 bool _isArchTokenPresent(String name) {
   final n = _normAssetName(name);
-  for (final token in const [
-    'x64',
-    'x86_64',
-    'amd64',
-    'x86',
-    'ia32',
-    'win32',
-    'arm64',
-    'aarch64',
-    'armv7',
-    'arm',
-  ]) {
-    if (RegExp('(^|[^a-z0-9])$token([^a-z0-9]|\$)').hasMatch(n)) return true;
+  for (final token in _allArchTokens) {
+    if (token == 'x86') {
+      if (_hasStandaloneX86(n)) return true;
+    } else if (_hasBoundaryToken(n, token)) {
+      return true;
+    }
   }
   return false;
 }
 
 bool _archMatches(String name, String arch) {
   final n = _normAssetName(name);
-  List<String> tokens;
-  switch (arch) {
-    case 'x64':
-      tokens = const ['x64', 'x86_64', 'amd64'];
-      break;
-    case 'arm64':
-      tokens = const ['arm64', 'aarch64'];
-      break;
-    case 'ia32':
-      tokens = const ['x86', 'ia32', 'win32'];
-      break;
-    case 'arm':
-      tokens = const ['arm', 'armv7'];
-      break;
-    default:
-      return false;
-  }
+  const tokensByArch = <String, List<String>>{
+    'x64': ['x64', 'x86_64', 'amd64'],
+    'arm64': ['arm64', 'aarch64'],
+    'ia32': ['x86', 'ia32', 'win32'],
+    'arm': ['arm', 'armv7'],
+  };
+  final tokens = tokensByArch[arch];
+  if (tokens == null) return false;
   for (final token in tokens) {
-    if (RegExp('(^|[^a-z0-9])$token([^a-z0-9]|\$)').hasMatch(n)) return true;
+    if (token == 'x86') {
+      if (_hasStandaloneX86(n)) return true;
+    } else if (_hasBoundaryToken(n, token)) {
+      return true;
+    }
   }
   return false;
 }
 
-UpdateAsset? _pick(List<UpdateAsset> candidates, String arch) {
+/// Picks a matching asset. When [allowNeutral] is false, an asset without an
+/// architecture token is not assumed to fit: the caller falls back to the
+/// release page instead of offering a possibly wrong installer.
+UpdateAsset? _pick(
+  List<UpdateAsset> candidates,
+  String arch, {
+  bool allowNeutral = false,
+}) {
   if (candidates.isEmpty) return null;
-  if (arch == 'unknown') return candidates.first;
-  final exact = [
-    for (final a in candidates)
-      if (_archMatches(a.name, arch)) a,
-  ];
-  if (exact.isNotEmpty) return exact.first;
+  if (arch != 'unknown') {
+    final exact = [
+      for (final a in candidates)
+        if (_archMatches(a.name, arch)) a,
+    ];
+    if (exact.isNotEmpty) return exact.first;
+  }
+  if (!allowNeutral) return null;
   final archNeutral = [
     for (final a in candidates)
       if (!_isArchTokenPresent(a.name)) a,
@@ -623,12 +677,12 @@ UpdateAsset? selectAsset(List<UpdateAsset> assets, UpdatePlatform platform) {
       ];
       final appImage = _pick(appImages, platform.arch);
       if (appImage != null) return appImage;
+      if (platform.arch == 'arm64' || platform.arch == 'arm') return null;
       final debs = [
         for (final a in assets)
           if (has(a.name, ['.deb'])) a,
       ];
-      // amd64 .deb packages do not run on ARM Linux.
-      if (platform.arch == 'arm64' || platform.arch == 'arm') return null;
+      // The .deb is amd64; never offer it to ARM Linux.
       return _pick(debs, platform.arch);
     case 'macos':
       final dmg = [
@@ -641,7 +695,9 @@ UpdateAsset? selectAsset(List<UpdateAsset> assets, UpdatePlatform platform) {
         for (final a in assets)
           if (has(a.name, ['.apk'])) a,
       ];
-      return _pick(apks, platform.arch);
+      // The published APK is a fat APK containing arm64-v8a, armeabi-v7a
+      // and x86_64, so an arch-neutral APK is safe on any Android device.
+      return _pick(apks, platform.arch, allowNeutral: true);
     case 'ios':
       // An IPA cannot be installed directly by a user; always use the
       // release page / App Store instructions.

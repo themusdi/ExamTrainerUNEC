@@ -434,6 +434,15 @@ SUPPORT_HINT = (
 )
 
 
+def legacy_no_correct_error():
+    return FormatError(
+        'This PDF uses the legacy bullet (\u2022) options but has no check '
+        'mark (\u221a) for the correct answer.\n\nExam Trainer will not import '
+        'it with an empty answer key. Add a \u221a marker to the correct option, '
+        'or use a supported marker layout.'
+    )
+
+
 def recognition_error():
     return FormatError(
         'No questions were found in a recognised layout.\n\n' + SUPPORT_HINT +

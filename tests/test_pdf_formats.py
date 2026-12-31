@@ -70,14 +70,48 @@ class TestFormatFixtures(unittest.TestCase):
         self.assertEqual(profile['profile'], 'legacy')
         self.assertEqual(len(questions), 40)
 
+    def test_legacy_fonts_and_spacing_fixture(self):
+        self.check_reference('legacy_fonts_spacing')
+
+    def test_legacy_marker_positions_fixture(self):
+        self.check_reference('legacy_marker_positions')
+
+    def test_legacy_multipage_fixture(self):
+        self.check_reference('legacy_multipage')
+
+    def test_legacy_bullets_without_correct_fixture_has_specific_error(self):
+        items = _load_items('legacy_bullets_without_correct.pdf')
+        with self.assertRaises(PDFLoadError) as ctx:
+            pdf_parser.parse_questions(items)
+        msg = str(ctx.exception)
+        self.assertIn('legacy bullet', msg)
+        self.assertIn('empty answer key', msg)
+        self.assertIn('\u221a', msg)
+
+    def test_all_supported_historical_legacy_fixtures_unchanged(self):
+        names = [
+            'azerbaijani', 'form_xobject', 'images_formulas',
+            'layout_quirks', 'mixed_fonts', 'rotated_text', 'rotations',
+            'sample_40', 'spacing_kerning', 'two_columns',
+            'unusual_numbering',
+        ]
+        for name in names:
+            with self.subTest(fixture=name):
+                items = _load_items(f'{name}.pdf')
+                expected = pdf_parser.group_questions(items)
+                actual, profile = pdf_parser.parse_questions(items)
+                self.assertEqual(profile['profile'], 'legacy')
+                self.assertEqual(actual, expected)
+
     def test_legacy_bullets_without_correct_marker_rejected(self):
         items = [
             _t('1. Question', 10),
             _t('• first', 25, x0=30),
             _t('• second', 40, x0=30),
         ]
-        with self.assertRaises(PDFLoadError):
+        with self.assertRaises(PDFLoadError) as ctx:
             pdf_parser.parse_questions(items)
+        self.assertIn('legacy bullet', str(ctx.exception))
 
 
 class TestSyntheticLayouts(unittest.TestCase):

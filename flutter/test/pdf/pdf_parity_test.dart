@@ -100,6 +100,42 @@ void main() {
     expect(refFiles, isNotEmpty);
   });
 
+  test('parseQuestions keeps supported historical legacy fixtures exact', () {
+    const legacyFixtures = [
+      'azerbaijani',
+      'form_xobject',
+      'images_formulas',
+      'layout_quirks',
+      'mixed_fonts',
+      'rotated_text',
+      'rotations',
+      'sample_40',
+      'spacing_kerning',
+      'two_columns',
+      'unusual_numbering',
+    ];
+    for (final name in legacyFixtures) {
+      final pdf = File('${pdfDir.path}/$name.pdf');
+      expect(pdf.existsSync(), isTrue, reason: name);
+      final items = collectItems(PdfiumEngine.extractFile(pdf.path));
+      final grouped = groupQuestions(items);
+      final parsed = parseQuestions(items);
+      expect(parsed.profile['profile'], 'legacy', reason: name);
+      expect(
+        [for (final q in parsed.questions) fingerprint(q)],
+        [for (final q in grouped) fingerprint(q)],
+        reason: name,
+      );
+      for (var i = 0; i < grouped.length; i++) {
+        expect(
+          parsed.questions[i].opts.map((o) => o.correct).toList(),
+          grouped[i].opts.map((o) => o.correct).toList(),
+          reason: '$name questions[$i]',
+        );
+      }
+    }
+  });
+
   for (final refFile in refFiles) {
     final name = refFile.uri.pathSegments.last.replaceAll('.json', '');
     test('parity fixture: $name', () {

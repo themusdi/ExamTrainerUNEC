@@ -275,7 +275,13 @@ void main() {
           _t('• a', 25, x0: 30),
           _t('• b', 40, x0: 30),
         ]),
-        throwsA(isA<PdfFormatException>()),
+        throwsA(
+          isA<PdfFormatException>().having(
+            (e) => e.message,
+            'message',
+            allOf(contains('legacy bullet'), contains('empty answer key')),
+          ),
+        ),
       );
     });
   });

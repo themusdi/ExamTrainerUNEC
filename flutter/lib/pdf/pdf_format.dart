@@ -487,6 +487,12 @@ Map<String, String> _assignRoles(List<_QuestionBuilder> questions) {
   return roles;
 }
 
+String legacyNoCorrectErrorMessage() =>
+    'This PDF uses the legacy bullet (•) options but has no check mark (√) '
+    'for the correct answer.\n\nExam Trainer will not import it with an empty '
+    'answer key. Add a √ marker to the correct option, or use a supported '
+    'marker layout.';
+
 String recognitionErrorMessage() =>
     'No questions were found in a recognised layout.\n\n'
     'Supported layouts: numbered questions ("12.", "12)", "(12)" or "12:") '

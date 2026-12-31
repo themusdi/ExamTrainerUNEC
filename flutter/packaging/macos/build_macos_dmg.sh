@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Build and verify the macOS disk image from the Flutter release app bundle.
 # Usage: packaging/macos/build_macos_dmg.sh <release-version>
-# Output: dist/macos/exam-trainer-<release-version>-macos.dmg
+# Output: dist/macos/exam-trainer-<release-version>-macos-x64.dmg
+# (the macOS job runs on an Intel runner and builds an x86_64 app; the
+# architecture token lets the update checker avoid offering it to arm64 Macs)
 #
 # Optional signed/notarized release flow:
 #   MACOS_SIGN_IDENTITY="Developer ID Application: ..." (required with MACOS_REQUIRE_SIGNING=1)
@@ -12,7 +14,7 @@ VERSION="${1:?usage: build_macos_dmg.sh <release-version>}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 APP="${APP:-$ROOT/build/macos/Build/Products/Release/Exam Trainer.app}"
 OUT="${OUT:-$ROOT/dist/macos}"
-DMG="$OUT/exam-trainer-${VERSION}-macos.dmg"
+DMG="$OUT/exam-trainer-${VERSION}-macos-x64.dmg"
 SIGN_IDENTITY="${MACOS_SIGN_IDENTITY:-}"
 REQUIRE_SIGNING="${MACOS_REQUIRE_SIGNING:-0}"
 NOTARIZE="${MACOS_NOTARIZE:-0}"

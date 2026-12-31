@@ -61,7 +61,7 @@ Stable version `3.0.0` produces:
 - `exam-trainer-3.0.0-windows-x64-setup.exe`
 - `exam-trainer-3.0.0-linux-x86_64.AppImage`
 - `exam-trainer_3.0.0_amd64.deb`
-- `exam-trainer-3.0.0-macos.dmg`
+- `exam-trainer-3.0.0-macos-x64.dmg`
 - `exam-trainer-3.0.0-android.apk`
 - `exam-trainer-3.0.0-android.aab`
 - `exam-trainer-3.0.0-ios.ipa`

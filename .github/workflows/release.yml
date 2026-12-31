@@ -409,6 +409,8 @@ jobs:
         run: |
           flutter pub get
           flutter build macos --release
+          # The published DMG is named -macos-x64.dmg. Fail if the binary is not x86_64.
+          lipo -archs "build/macos/Build/Products/Release/Exam Trainer.app/Contents/MacOS/Exam Trainer" | grep -qw x86_64
           python tool/verify_platform_artifacts.py --platform macos --path "build/macos/Build/Products/Release/Exam Trainer.app"
           python tool/verify_pdfium_notices.py --macos-app "build/macos/Build/Products/Release/Exam Trainer.app"
       - name: Import Developer ID signing certificate
@@ -462,6 +464,7 @@ jobs:
           MACOS_NOTARIZE: '1'
         run: |
           bash packaging/macos/build_macos_dmg.sh "${RELEASE_VERSION}"
+          test -f "dist/macos/exam-trainer-${RELEASE_VERSION}-macos-x64.dmg"
           ls -lh dist/macos
       - name: Clean up macOS signing and notary material
         if: always()
@@ -632,7 +635,7 @@ jobs:
           cp "release/linux/exam-trainer-${V}-linux-x86_64.AppImage" release/assets/
           cp "release/linux/exam-trainer_${V}_amd64.deb" release/assets/
           cp "release/windows/exam-trainer-${V}-windows-x64-setup.exe" release/assets/
-          cp "release/macos/exam-trainer-${V}-macos.dmg" release/assets/
+          cp "release/macos/exam-trainer-${V}-macos-x64.dmg" release/assets/
           APK="$(find release/android -name 'app-release.apk' -type f | head -1)"
           AAB="$(find release/android -name 'app-release.aab' -type f | head -1)"
           IPA="$(find release/ios -name '*.ipa' -type f | head -1)"
@@ -704,7 +707,7 @@ jobs:
           - \`exam-trainer-${V}-windows-x64-setup.exe\` - Windows x64 installer. Authenticode-signed; signer certificate fingerprint is pinned in CI. SmartScreen reputation depends on the certificate.
           - \`exam-trainer-${V}-linux-x86_64.AppImage\` - Linux x64 AppImage bundle. Requires FUSE or \`--appimage-extract-and-run\`, and a GTK 3/X11 desktop.
           - \`exam-trainer_${V}_amd64.deb\` - Debian/Ubuntu amd64 package. User data in \`~/.local/share/ExamTrainer\` is preserved on removal.
-          - \`exam-trainer-${V}-macos.dmg\` - macOS 12+ DMG. Signed with Developer ID, Hardened Runtime enabled, notarized and stapled.
+          - \`exam-trainer-${V}-macos-x64.dmg\` - macOS 12+ Intel (x86_64) DMG. Signed with Developer ID, Hardened Runtime enabled, notarized and stapled. Apple Silicon Macs use the release page; no arm64/universal build is published yet.
           - \`exam-trainer-${V}-android.apk\` - Android 7.0+ APK signed with the production release key. Certificate SHA-256 is verified against \`ANDROID_CERT_SHA256\`.
           - \`exam-trainer-${V}-android.aab\` - Android App Bundle signed with the same key for Google Play upload. Keep the same keystore for every future update.
           - \`exam-trainer-${V}-ios.ipa\` - signed iOS distribution IPA for TestFlight/App Store Connect upload. The owner must upload it with Xcode Organizer or Transporter.
@@ -716,7 +719,7 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           gpg --import exam-trainer-release-signing-key.asc
           gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
-          gh attestation verify exam-trainer-${V}-macos.dmg --repo ${GITHUB_REPOSITORY}
+          gh attestation verify exam-trainer-${V}-macos-x64.dmg --repo ${GITHUB_REPOSITORY}
           \`\`\`
 
           ## Data and safety

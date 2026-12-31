@@ -532,7 +532,7 @@ bool _hasLegacyLayout(List<PdfItem> items) {
     final hasOptions = qs.any((q) => q.opts.isNotEmpty);
     final hasCorrect = qs.any((q) => q.opts.any((o) => o.correct));
     if (hasOptions && !hasCorrect) {
-      throw PdfFormatException(recognitionErrorMessage());
+      throw PdfFormatException(legacyNoCorrectErrorMessage());
     }
     return (questions: qs, profile: {'profile': 'legacy'});
   }

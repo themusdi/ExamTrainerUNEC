@@ -36,10 +36,15 @@ List<Map<String, Object?>> _allAssets(String v) => [
   _asset('exam-trainer-$v-windows-x64-setup.exe'),
   _asset('exam-trainer-$v-linux-x86_64.AppImage'),
   _asset('exam-trainer_${v}_amd64.deb'),
-  _asset('exam-trainer-$v-macos.dmg'),
+  _asset('exam-trainer-$v-macos-x64.dmg'),
   _asset('exam-trainer-$v-android.apk'),
   _asset('exam-trainer-$v-android.aab'),
   _asset('exam-trainer-$v-ios.ipa'),
+];
+
+List<UpdateAsset> _updateAssets(List<String> names) => [
+  for (final name in names)
+    UpdateAsset(name: name, downloadUrl: 'https://example.test/$name'),
 ];
 
 void main() {
@@ -70,17 +75,73 @@ void main() {
         AppSemVer.tryParse('3.0.0') == AppSemVer.tryParse('3.0.0+3'),
         isTrue,
       );
+      expect(
+        AppSemVer.tryParse('3.0.0+20130313144700') ==
+            AppSemVer.tryParse('3.0.0+exp.sha.5114f85'),
+        isTrue,
+      );
+    });
+
+    test('follows the full SemVer prerelease precedence chain', () {
+      final chain = [
+        '1.0.0-alpha',
+        '1.0.0-alpha.1',
+        '1.0.0-alpha.beta',
+        '1.0.0-beta',
+        '1.0.0-beta.2',
+        '1.0.0-beta.11',
+        '1.0.0-rc.1',
+        '1.0.0',
+      ].map((s) => AppSemVer.tryParse(s)!).toList();
+      for (var i = 0; i < chain.length - 1; i++) {
+        expect(
+          chain[i] < chain[i + 1],
+          isTrue,
+          reason: '${chain[i]} < ${chain[i + 1]}',
+        );
+        expect(
+          chain[i + 1] > chain[i],
+          isTrue,
+          reason: '${chain[i + 1]} > ${chain[i]}',
+        );
+      }
+      // Numeric identifiers have lower precedence than alphanumeric ones.
+      expect(
+        AppSemVer.tryParse('1.0.0-1')! < AppSemVer.tryParse('1.0.0-alpha')!,
+        isTrue,
+      );
+    });
+
+    test('rejects invalid SemVer syntax', () {
+      for (final bad in [
+        '',
+        'v',
+        '1',
+        '1.2',
+        '1.2.3.4',
+        '01.2.3',
+        '1.02.3',
+        '1.2.03',
+        '+1.2.3',
+        '1.2.3-',
+        '1.2.3+',
+        '1.2.3-rc..1',
+        '1.2.3-01',
+        '1.2.3-rc_1',
+        '1.2.3+build..1',
+        '1.2.3+build_1',
+        '1.2.3-rc+build+again',
+        'release-1.2.3',
+      ]) {
+        expect(AppSemVer.tryParse(bad), isNull, reason: bad);
+      }
     });
   });
 
   group('platform asset selection', () {
-    final assets = [
-      for (final a in _allAssets('3.1.0'))
-        UpdateAsset(
-          name: a['name']! as String,
-          downloadUrl: a['browser_download_url']! as String,
-        ),
-    ];
+    final assets = _updateAssets([
+      for (final a in _allAssets('3.1.0')) a['name']! as String,
+    ]);
 
     test('selects the matching installer per platform and architecture', () {
       expect(
@@ -93,7 +154,7 @@ void main() {
       );
       expect(
         selectAsset(assets, const UpdatePlatform('macos', 'x64'))!.name,
-        endsWith('macos.dmg'),
+        endsWith('macos-x64.dmg'),
       );
       expect(
         selectAsset(assets, const UpdatePlatform('android', 'arm64'))!.name,
@@ -112,34 +173,177 @@ void main() {
         selectAsset(assets, const UpdatePlatform('linux', 'arm64')),
         isNull,
       );
+      expect(
+        selectAsset(assets, const UpdatePlatform('macos', 'arm64')),
+        isNull,
+      );
+      expect(
+        selectAsset(assets, const UpdatePlatform('macos', 'arm64'))?.name,
+        isNot(contains('x64')),
+      );
     });
 
-    test('falls back to arch-neutral assets when tokens are absent', () {
-      final mac = [
-        const UpdateAsset(
-          name: 'exam-trainer-3.1.0-macos.dmg',
-          downloadUrl: 'https://example.test/mac.dmg',
-        ),
-      ];
+    test('Windows picks the matching x64/arm64 installer', () {
+      final both = _updateAssets([
+        'exam-trainer-3.1.0-windows-x64-setup.exe',
+        'exam-trainer-3.1.0-windows-arm64-setup.exe',
+      ]);
       expect(
-        selectAsset(mac, const UpdatePlatform('macos', 'arm64'))!.name,
-        contains('macos.dmg'),
+        selectAsset(both, const UpdatePlatform('windows', 'x64'))!.name,
+        endsWith('windows-x64-setup.exe'),
+      );
+      expect(
+        selectAsset(both, const UpdatePlatform('windows', 'arm64'))!.name,
+        endsWith('windows-arm64-setup.exe'),
+      );
+      // An x86_64 token is not an ia32/x86 installer.
+      expect(
+        selectAsset(
+          _updateAssets(['exam-trainer-3.1.0-windows-x64-setup.exe']),
+          const UpdatePlatform('windows', 'ia32'),
+        ),
+        isNull,
+      );
+      // Arch-neutral desktop names are not assumed to fit a known arch.
+      expect(
+        selectAsset(
+          _updateAssets(['exam-trainer-3.1.0-windows-setup.exe']),
+          const UpdatePlatform('windows', 'x64'),
+        ),
+        isNull,
+      );
+    });
+
+    test('macOS distinguishes Apple Silicon and Intel DMGs', () {
+      final both = _updateAssets([
+        'exam-trainer-3.1.0-macos-x64.dmg',
+        'exam-trainer-3.1.0-macos-arm64.dmg',
+      ]);
+      expect(
+        selectAsset(both, const UpdatePlatform('macos', 'arm64'))!.name,
+        endsWith('macos-arm64.dmg'),
+      );
+      expect(
+        selectAsset(both, const UpdatePlatform('macos', 'x64'))!.name,
+        endsWith('macos-x64.dmg'),
+      );
+      // An arch-neutral/legacy DMG is not offered to either architecture.
+      final neutral = _updateAssets(['exam-trainer-3.1.0-macos.dmg']);
+      expect(
+        selectAsset(neutral, const UpdatePlatform('macos', 'arm64')),
+        isNull,
+      );
+      expect(
+        selectAsset(neutral, const UpdatePlatform('macos', 'x64')),
+        isNull,
+      );
+    });
+
+    test('linux picks arm64 AppImage and never offers it to x64', () {
+      final both = _updateAssets([
+        'exam-trainer-3.1.0-linux-x86_64.AppImage',
+        'exam-trainer-3.1.0-linux-arm64.AppImage',
+      ]);
+      expect(
+        selectAsset(both, const UpdatePlatform('linux', 'arm64'))!.name,
+        endsWith('linux-arm64.AppImage'),
+      );
+      expect(
+        selectAsset(both, const UpdatePlatform('linux', 'x64'))!.name,
+        endsWith('linux-x86_64.AppImage'),
       );
     });
 
     test('linux falls back from AppImage to amd64 deb, not for arm64', () {
-      final debOnly = [
-        const UpdateAsset(
-          name: 'exam-trainer_3.1.0_amd64.deb',
-          downloadUrl: 'https://example.test/x.deb',
-        ),
-      ];
+      final debOnly = _updateAssets(['exam-trainer_3.1.0_amd64.deb']);
       expect(
         selectAsset(debOnly, const UpdatePlatform('linux', 'x64'))!.name,
         endsWith('.deb'),
       );
       expect(
         selectAsset(debOnly, const UpdatePlatform('linux', 'arm64')),
+        isNull,
+      );
+      // x64 device with only an arm64 AppImage also falls through to amd64 deb.
+      final mixed = _updateAssets([
+        'exam-trainer-3.1.0-linux-arm64.AppImage',
+        'exam-trainer_3.1.0_amd64.deb',
+      ]);
+      expect(
+        selectAsset(mixed, const UpdatePlatform('linux', 'x64'))!.name,
+        endsWith('amd64.deb'),
+      );
+      // arm64 with only an x64 AppImage and deb gets no direct asset.
+      final x64Only = _updateAssets([
+        'exam-trainer-3.1.0-linux-x86_64.AppImage',
+        'exam-trainer_3.1.0_amd64.deb',
+      ]);
+      expect(
+        selectAsset(x64Only, const UpdatePlatform('linux', 'arm64')),
+        isNull,
+      );
+      // Arch-neutral Linux archives are rejected for known architectures.
+      expect(
+        selectAsset(
+          _updateAssets(['exam-trainer-3.1.0-linux.AppImage']),
+          const UpdatePlatform('linux', 'x64'),
+        ),
+        isNull,
+      );
+    });
+
+    test('Android accepts the fat APK but never the AAB', () {
+      expect(
+        selectAsset(assets, const UpdatePlatform('android', 'arm64'))!.name,
+        endsWith('.apk'),
+      );
+      expect(
+        selectAsset(assets, const UpdatePlatform('android', 'x64'))!.name,
+        endsWith('.apk'),
+      );
+      final aabOnly = _updateAssets([
+        'exam-trainer-3.1.0-android.aab',
+        'exam-trainer-3.1.0-android-x64.apk',
+      ]);
+      expect(
+        selectAsset(aabOnly, const UpdatePlatform('android', 'arm64')),
+        isNull,
+      );
+      expect(
+        selectAsset(aabOnly, const UpdatePlatform('android', 'x64'))!.name,
+        endsWith('.apk'),
+      );
+      final armOnly = _updateAssets(['exam-trainer-3.1.0-android-arm64.apk']);
+      expect(
+        selectAsset(armOnly, const UpdatePlatform('android', 'arm64'))!.name,
+        endsWith('arm64.apk'),
+      );
+      expect(
+        selectAsset(armOnly, const UpdatePlatform('android', 'x64')),
+        isNull,
+      );
+    });
+
+    test('unknown architecture only accepts a neutral Android APK', () {
+      expect(
+        selectAsset(
+          _updateAssets(['exam-trainer-3.1.0-linux-x86_64.AppImage']),
+          const UpdatePlatform('linux', 'unknown'),
+        ),
+        isNull,
+      );
+      expect(
+        selectAsset(
+          _updateAssets(['exam-trainer-3.1.0-android.apk']),
+          const UpdatePlatform('android', 'unknown'),
+        )!.name,
+        endsWith('.apk'),
+      );
+      expect(
+        selectAsset(
+          _updateAssets(['exam-trainer-3.1.0-android-x64.apk']),
+          const UpdatePlatform('android', 'unknown'),
+        ),
         isNull,
       );
     });
@@ -348,5 +552,136 @@ void main() {
       expect(await service.openUrl('not a url'), isFalse);
       expect(opened, hasLength(1));
     });
+
+    test('rejects non-HTTPS release and asset links', () async {
+      final body = jsonEncode([
+        _release(
+          tag: 'v3.2.0',
+          htmlUrl: 'http://example.test/release',
+          assets: _allAssets('3.2.0'),
+        ),
+        _release(
+          tag: 'v3.1.0',
+          assets: [
+            {
+              'name': 'exam-trainer-3.1.0-windows-x64-setup.exe',
+              'browser_download_url': 'http://example.test/exam-trainer-3.1.0-windows-x64-setup.exe',
+              'size': 1,
+            },
+          ],
+        ),
+      ]);
+      final service = UpdateService(
+        fetch: (_) async => body,
+        now: () => DateTime.utc(2026, 12, 31),
+        platform: const UpdatePlatform('windows', 'x64'),
+      );
+      final result = (await service.checkForUpdates(manual: true))!;
+      expect(result.latestVersion.toString(), '3.1.0');
+      expect(result.asset, isNull);
+      expect(result.downloadUrl, result.releasePageUrl);
+    });
+
+    test('publishes a GitHub releases URI that asks for stable releases', () {
+      final uri = UpdateService.releasesUri;
+      expect(uri.scheme, 'https');
+      expect(uri.host, 'api.github.com');
+      expect(uri.path, '/repos/themusdi/ExamTrainerUNEC/releases');
+      expect(uri.queryParameters['per_page'], '100');
+    });
+  });
+
+  group('GitHub HTTP fetch', () {
+    late HttpServer server;
+
+    setUp(() async {
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((request) async {
+        try {
+          final response = request.response;
+          switch (request.uri.path) {
+            case '/ok':
+              response.statusCode = 200;
+              response.headers.contentType = ContentType.json;
+              response.write('[]');
+            case '/rate-403':
+              response.statusCode = 403;
+              response.headers.set('x-ratelimit-remaining', '0');
+              response.write('{"message":"API rate limit exceeded"}');
+            case '/rate-429':
+              response.statusCode = 429;
+            case '/rate-retry':
+              response.statusCode = 403;
+              response.headers.set('retry-after', '60');
+            case '/forbidden':
+              response.statusCode = 403;
+              response.write('{"message":"forbidden"}');
+            case '/missing':
+              response.statusCode = 404;
+            case '/error':
+              response.statusCode = 500;
+            case '/huge':
+              response.statusCode = 200;
+              response.add(List<int>.filled(maxUpdateResponseBytes + 1, 0x20));
+            case '/bad-utf8':
+              response.statusCode = 200;
+              response.add([0xff, 0xfe]);
+            default:
+              response.statusCode = 404;
+          }
+          await response.close();
+        } catch (_) {
+          // The client may close early after the size limit is exceeded.
+        }
+      });
+    });
+
+    tearDown(() async {
+      await server.close(force: true);
+    });
+
+    Uri local(String path) => Uri.parse('http://127.0.0.1:${server.port}$path');
+
+    Future<UpdateFetchException> fetchError(String path) async {
+      try {
+        await UpdateService.fetchReleases(local(path));
+      } on UpdateFetchException catch (e) {
+        return e;
+      }
+      throw StateError('Expected UpdateFetchException for $path');
+    }
+
+    test('returns the 200 response body', () async {
+      expect(await UpdateService.fetchReleases(local('/ok')), '[]');
+    });
+
+    test('classifies primary and secondary rate limits', () async {
+      var e = await fetchError('/rate-403');
+      expect(e.rateLimited, isTrue);
+      expect(e.message, contains('rate limit'));
+      e = await fetchError('/rate-429');
+      expect(e.rateLimited, isTrue);
+      e = await fetchError('/rate-retry');
+      expect(e.rateLimited, isTrue);
+      e = await fetchError('/forbidden');
+      expect(e.rateLimited, isFalse);
+      expect(e.message, contains('refused'));
+    });
+
+    test(
+      'maps missing releases, server errors, size cap and bad UTF-8',
+      () async {
+        expect((await fetchError('/missing')).message, contains('No releases'));
+        expect((await fetchError('/error')).message, contains('HTTP 500'));
+        expect(
+          (await fetchError('/huge')).message,
+          contains('unexpected response'),
+        );
+        expect(
+          (await fetchError('/bad-utf8')).message,
+          contains('unexpected response'),
+        );
+      },
+    );
   });
 }

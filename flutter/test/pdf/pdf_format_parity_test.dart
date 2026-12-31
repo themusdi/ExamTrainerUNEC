@@ -32,6 +32,23 @@ void main() {
     expect(refFiles, isNotEmpty);
   });
 
+  test('legacy bullet-only fixture is rejected with a specific error', () {
+    final pdf = File('test/fixtures/pdf/legacy_bullets_without_correct.pdf');
+    expect(pdf.existsSync(), isTrue);
+    final extraction = PdfiumEngine.extractFile(pdf.path);
+    final items = collectItems(extraction);
+    expect(
+      () => parseQuestions(items),
+      throwsA(
+        isA<PdfFormatException>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('legacy bullet'), contains('empty answer key')),
+        ),
+      ),
+    );
+  });
+
   for (final refFile in refFiles) {
     final name = refFile.uri.pathSegments.last.replaceAll('.json', '');
     test('format parity fixture: $name', () {
@@ -42,9 +59,17 @@ void main() {
 
       final extraction = PdfiumEngine.extractFile(pdf.path);
       final items = collectItems(extraction);
-      final result = detectAndGroup(items);
-      expect(result, isNotNull, reason: '$name: no format detected');
-      final questions = result!.questions;
+      final profile = (ref['profile'] as Map?)?['profile'];
+      final List<PdfQuestion> questions;
+      if (profile == 'legacy') {
+        final result = parseQuestions(items);
+        expect(result.profile['profile'], 'legacy', reason: name);
+        questions = result.questions;
+      } else {
+        final result = detectAndGroup(items);
+        expect(result, isNotNull, reason: '$name: no format detected');
+        questions = result!.questions;
+      }
 
       final refQuestions = ref['questions']! as List<Object?>;
       expect(questions.length, refQuestions.length, reason: 'question count');

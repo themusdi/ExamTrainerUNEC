@@ -5,6 +5,19 @@
 Security, CI/CD, signing, and release-engineering work. No stable `v3.0.0` release is published.
 `v3.0.0-rc1` remains unchanged.
 
+### Validation and hardening milestone
+
+- Re-checked the original parser and every historical fixture. All fixtures that produced a
+  usable answer key still parse identically. Legacy `•`-only PDFs without `√` are intentionally
+  rejected with a specific error instead of importing an empty answer key.
+- Added legacy regression fixtures for fonts, spacing, numbering, marker positions and
+  multi-page order, with Python/Dart parity references.
+- Hardened SemVer validation, strict architecture matching (including x86_64 vs x86), 2 MiB
+  streaming response limit, primary/secondary GitHub rate-limit detection, HTTPS-only release
+  and asset URLs, and local HTTP tests.
+- Named the macOS release asset `-macos-x64.dmg` so the update checker never offers it to
+  Apple Silicon; the release workflow checks the binary architecture before packaging.
+
 ### Product quality milestone
 
 - Added evidence-based PDF format profiles for check/cross marks, filled/empty circles or boxes,

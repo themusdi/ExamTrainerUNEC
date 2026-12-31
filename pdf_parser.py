@@ -257,7 +257,7 @@ def parse_questions(items):
         has_options = any(q['opts'] for q in qs)
         has_correct = any(o['correct'] for q in qs for o in q['opts'])
         if has_options and not has_correct:
-            raise PDFLoadError(pdf_format.recognition_error().message)
+            raise PDFLoadError(pdf_format.legacy_no_correct_error().message)
         return qs, {'profile': 'legacy'}
     try:
         result = pdf_format.detect_and_group(items)
