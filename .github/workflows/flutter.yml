@@ -232,11 +232,21 @@ jobs:
           desktop-file-validate "$APP_ROOT/exam-trainer.desktop"
           python tool/verify_platform_artifacts.py --platform linux --path "$APP_ROOT/usr/bin"
           python tool/verify_pdfium_notices.py --linux-bundle "$APP_ROOT/usr/bin"
-          echo '=== Fresh launch smoke: .deb install tree ==='
+          echo '=== Fresh launch smoke: .deb extracted tree ==='
           bash tool/smoke_linux_package.sh "$WORK/deb/opt/exam-trainer/exam_trainer"
           echo '=== Fresh launch smoke: extracted AppImage AppRun ==='
           bash tool/smoke_linux_package.sh "$APP_ROOT/AppRun"
-          echo 'Linux packages and launch smoke passed.'
+          echo '=== Install .deb system-wide and launch installed app ==='
+          sudo apt-get install -y "$PWD/$DEB"
+          test -x /usr/bin/exam-trainer
+          test -x /opt/exam-trainer/exam_trainer
+          test -f /usr/share/applications/exam-trainer.desktop
+          bash tool/smoke_linux_package.sh /usr/bin/exam-trainer
+          sudo apt-get remove -y exam-trainer
+          test ! -e /usr/bin/exam-trainer
+          echo '=== Launch AppImage through its runtime (extract-and-run) ==='
+          APPIMAGE_EXTRACT_AND_RUN=1 bash tool/smoke_linux_package.sh "$PWD/$APPIMAGE"
+          echo 'Linux packages, install and launch smoke passed.'
 
       - name: Build and verify Windows installer
         if: matrix.name == 'windows'
@@ -281,6 +291,21 @@ jobs:
             $full = Join-Path $installDir $rel
             if (-not (Test-Path $full)) { throw "Missing installed file: $rel" }
           }
+          Write-Host 'Launching installed application...'
+          $launchOut = Join-Path $env:RUNNER_TEMP 'exam-trainer-launch.stdout.log'
+          $launchErr = Join-Path $env:RUNNER_TEMP 'exam-trainer-launch.stderr.log'
+          $appProc = Start-Process -FilePath (Join-Path $installDir 'exam_trainer.exe') -PassThru -RedirectStandardOutput $launchOut -RedirectStandardError $launchErr
+          Start-Sleep -Seconds 10
+          if ($appProc.HasExited) {
+            Write-Host '--- app stdout ---'
+            if (Test-Path $launchOut) { Get-Content $launchOut }
+            Write-Host '--- app stderr ---'
+            if (Test-Path $launchErr) { Get-Content $launchErr }
+            throw "Installed app exited during launch smoke with code $($appProc.ExitCode)"
+          }
+          Write-Host "Launch smoke passed: installed app stayed running (PID $($appProc.Id))"
+          Stop-Process -Id $appProc.Id -Force
+          $appProc.WaitForExit()
           $shortcut = Get-ChildItem -Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Recurse -Filter '*Exam Trainer*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $shortcut) { throw 'Start Menu shortcut was not created' }
           Write-Host "Start Menu shortcut: $($shortcut.FullName)"
@@ -304,8 +329,12 @@ jobs:
         if: matrix.name == 'macos'
         shell: bash
         run: |
+          bash tool/verify_macos_archs.sh "build/macos/Build/Products/Release/Exam Trainer.app" universal
           bash packaging/macos/build_macos_dmg.sh "${RELEASE_VERSION}"
+          DMG="dist/macos/exam-trainer-${RELEASE_VERSION}-macos-universal.dmg"
+          test -f "$DMG"
           ls -lh dist/macos
+          bash tool/smoke_macos_dmg.sh "$DMG"
 
       - name: Package iOS unsigned build artifact
         if: matrix.name == 'ios'
@@ -322,3 +351,115 @@ jobs:
           path: ${{ matrix.upload_path }}
           if-no-files-found: error
           retention-days: 14
+
+  android-emulator:
+    name: Android emulator install and workflow smoke
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Set up Java
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Install Dart dependencies
+        working-directory: flutter
+        run: flutter pub get
+      - name: Download Android APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: exam-trainer-android
+          path: android-artifact
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install on emulator and run app workflows
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="$(find android-artifact -name 'app-release.apk' -type f | head -1)"
+            test -n "$APK"
+            APK="$PWD/$APK"
+            SERIAL="$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')"
+            test -n "$SERIAL"
+            echo "Emulator serial: $SERIAL"
+            cd flutter
+            echo '=== Integration workflow: Home -> Settings ==='
+            flutter test integration_test/app_test.dart -d "$SERIAL"
+            echo '=== Install and launch release APK ==='
+            adb -s "$SERIAL" uninstall com.examtrainer.examtrainer >/dev/null 2>&1 || true
+            adb -s "$SERIAL" install "$APK"
+            adb -s "$SERIAL" logcat -c
+            adb -s "$SERIAL" shell am start -W -n com.examtrainer.examtrainer/.MainActivity
+            sleep 10
+            PID="$(adb -s "$SERIAL" shell pidof com.examtrainer.examtrainer | tr -d '\r')"
+            test -n "$PID"
+            ACTIVITY="$RUNNER_TEMP/activity.txt"
+            adb -s "$SERIAL" shell dumpsys activity activities > "$ACTIVITY"
+            grep -E 'mResumedActivity|topResumedActivity' "$ACTIVITY" | grep -q 'com.examtrainer.examtrainer'
+            if adb -s "$SERIAL" logcat -d -t 300 | grep -q 'FATAL EXCEPTION'; then
+              adb -s "$SERIAL" logcat -d -t 300
+              exit 1
+            fi
+            echo "Android emulator smoke passed: debug integration workflow and release APK launch (PID $PID)."
+
+  ios-simulator:
+    name: iOS simulator install and workflow smoke
+    needs: test
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Select latest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+      - name: Install Dart dependencies
+        run: flutter pub get
+      - name: Boot simulator and run app workflows
+        shell: bash
+        run: |
+          set -euo pipefail
+          UDID="$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(dev['udid'] for rt in sorted(d, reverse=True) if 'iOS' in rt for dev in d[rt] if dev.get('isAvailable') and 'iPhone' in dev.get('name','')))")"
+          echo "Simulator UDID: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          echo '=== Integration workflow: Home -> Settings ==='
+          flutter test integration_test/app_test.dart -d "$UDID"
+          echo '=== Installed app container and normal launch ==='
+          xcrun simctl get_app_container "$UDID" com.examtrainer.examtrainer
+          xcrun simctl launch "$UDID" com.examtrainer.examtrainer
+          sleep 8
+          xcrun simctl spawn "$UDID" launchctl list | grep -q 'com.examtrainer.examtrainer'
+          xcrun simctl terminate "$UDID" com.examtrainer.examtrainer >/dev/null 2>&1 || true
+          echo "iOS simulator smoke passed for $UDID."

@@ -239,6 +239,29 @@ void main() {
       );
     });
 
+    test('macOS universal DMG is offered to Intel and Apple Silicon', () {
+      final universal = _updateAssets([
+        'exam-trainer-3.1.0-macos-universal.dmg',
+      ]);
+      expect(
+        selectAsset(universal, const UpdatePlatform('macos', 'arm64'))!.name,
+        endsWith('macos-universal.dmg'),
+      );
+      expect(
+        selectAsset(universal, const UpdatePlatform('macos', 'x64'))!.name,
+        endsWith('macos-universal.dmg'),
+      );
+      // Universal means x86_64 + arm64, not a 32-bit or unknown architecture.
+      expect(
+        selectAsset(universal, const UpdatePlatform('macos', 'ia32')),
+        isNull,
+      );
+      expect(
+        selectAsset(universal, const UpdatePlatform('macos', 'unknown')),
+        isNull,
+      );
+    });
+
     test('linux picks arm64 AppImage and never offers it to x64', () {
       final both = _updateAssets([
         'exam-trainer-3.1.0-linux-x86_64.AppImage',

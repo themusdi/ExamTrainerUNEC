@@ -586,6 +586,7 @@ const List<String> _allArchTokens = [
   'x64',
   'x86_64',
   'amd64',
+  'universal',
   'x86',
   'ia32',
   'win32',
@@ -609,9 +610,12 @@ bool _isArchTokenPresent(String name) {
 
 bool _archMatches(String name, String arch) {
   final n = _normAssetName(name);
+  // `universal` is an explicit claim that the file contains both x86_64 and
+  // arm64 slices. It is not an arch-neutral name, and it does not cover 32-bit
+  // architectures.
   const tokensByArch = <String, List<String>>{
-    'x64': ['x64', 'x86_64', 'amd64'],
-    'arm64': ['arm64', 'aarch64'],
+    'x64': ['x64', 'x86_64', 'amd64', 'universal'],
+    'arm64': ['arm64', 'aarch64', 'universal'],
     'ia32': ['x86', 'ia32', 'win32'],
     'arm': ['arm', 'armv7'],
   };
