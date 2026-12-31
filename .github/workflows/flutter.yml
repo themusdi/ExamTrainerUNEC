@@ -424,9 +424,13 @@ jobs:
         run: flutter pub get
       - name: Boot an available iPhone simulator
         shell: bash
+        timeout-minutes: 8
         run: |
-          set -euo pipefail
-          UDID="$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(dev['udid'] for rt in sorted(d, reverse=True) if 'iOS' in rt for dev in d[rt] if dev.get('isAvailable') and 'iPhone' in dev.get('name','')))")"
+          set -Eeuo pipefail
+          trap 'rc=$?; echo "::error title=iOS simulator boot::Command failed at line $LINENO with exit code $rc"; exit $rc' ERR
+          # Prefer the installed iOS 18.x runtime: the newest iOS 26 simulator
+          # runtime does not boot reliably on the Intel macOS runner.
+          UDID="$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(dev['udid'] for rt in sorted(d) if 'iOS-18' in rt for dev in d[rt] if dev.get('isAvailable') and 'iPhone' in dev.get('name','')))")"
           echo "Selected simulator: $UDID"
           echo "IOS_SIM_UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" || true
