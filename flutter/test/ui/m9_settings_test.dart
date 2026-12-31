@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:exam_trainer/app/routes.dart';
 import 'package:exam_trainer/services/platform_service.dart';
 import 'package:exam_trainer/services/settings_service.dart';
+import 'package:exam_trainer/services/update_service.dart';
 import 'package:exam_trainer/ui/strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -241,6 +243,74 @@ void main() {
     expect(reopened.defaultShuffle, isTrue);
     expect(reopened.defaultMode, 'survival');
     expect(reopened.defaultCount, 9999);
+  });
+
+  testWidgets('update card checks stable releases and opens the download', (
+    tester,
+  ) async {
+    final opened = <Uri>[];
+    final updates = UpdateService(
+      fetch: (_) async => jsonEncode([
+        {
+          'tag_name': 'v3.1.0',
+          'name': 'Exam Trainer 3.1.0',
+          'body': '- Faster PDF import',
+          'draft': false,
+          'prerelease': false,
+          'html_url':
+              'https://github.com/themusdi/ExamTrainerUNEC/releases/tag/v3.1.0',
+          'assets': [
+            {
+              'name': 'exam-trainer-3.1.0-linux-x86_64.AppImage',
+              'browser_download_url': 'https://example.test/exam-trainer-3.1.0-linux-x86_64.AppImage',
+              'size': 1,
+            },
+          ],
+        },
+        {
+          'tag_name': 'v3.0.0-rc1',
+          'name': 'RC1',
+          'body': 'prerelease',
+          'draft': false,
+          'prerelease': true,
+          'html_url': 'https://example.test/rc1',
+          'assets': [],
+        },
+      ]),
+      now: () => DateTime.utc(2026, 12, 31),
+      platform: const UpdatePlatform('linux', 'x64'),
+      urlOpener: (uri) async {
+        opened.add(uri);
+        return true;
+      },
+    );
+    final env = await M5Env.create(prefix: 'm9_ui_updates_', updates: updates);
+    addTearDown(env.dispose);
+    await pumpM8(tester, env, route: AppRoutes.settings);
+    expect(find.byKey(const ValueKey('settings-updates-card')), findsOneWidget);
+    expect(find.text('Current version: 3.0.0'), findsOneWidget);
+    final button = find.byKey(const ValueKey('settings-check-updates'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await waitForM8(
+      tester,
+      () => find
+          .byKey(const ValueKey('settings-update-status'))
+          .evaluate()
+          .isNotEmpty,
+      reason: 'update status shown',
+    );
+    expect(find.textContaining('Version 3.1.0 is available'), findsOneWidget);
+    expect(find.text('Available version: 3.1.0'), findsOneWidget);
+    expect(find.textContaining('Faster PDF import'), findsOneWidget);
+    final openButton = find.byKey(const ValueKey('settings-open-update'));
+    await tester.ensureVisible(openButton);
+    await tester.tap(openButton);
+    await waitForM8(tester, () => opened.isNotEmpty, reason: 'download opened');
+    expect(
+      opened.single.toString(),
+      'https://example.test/exam-trainer-3.1.0-linux-x86_64.AppImage',
+    );
   });
 
   testWidgets('invalid stored settings are shown with safe defaults', (

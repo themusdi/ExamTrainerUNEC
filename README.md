@@ -45,8 +45,15 @@ Security, signing, and release details are in [docs/SECURITY.md](docs/SECURITY.m
 - **Exports:** PDF report, CSV, JSON and clipboard text.
 - **Safety:** SQLite database with numbered migrations and automatic backups before migrations;
   running-exam autosave and resume; removing a PDF from the library does not delete the file.
-- **PDF format:** each question starts with its number; variants start with `•` (wrong) or `√`
-  (correct). Pictures and formulas are supported. Press **F1** in the application for the guide.
+- **PDF format:** the original layout (question numbers such as `12.`, variants with `•` and
+  `√`) is unchanged. Additional layouts are detected from evidence: check marks, filled/empty
+  circles or boxes, cross marks, letter labels with marks, and clearly separated columns.
+  Unrecognised or ambiguous layouts show a clear error instead of a guessed answer key.
+  Pictures and formulas are supported. Press **F1** in the application for the guide.
+- **Updates:** a manual *Check for updates* action in Settings and an optional background check
+  (once per day) compare the current version with stable GitHub Releases only. The app shows
+  release notes and the correct download link for the platform and never installs updates
+  automatically.
 
 ## Your data
 

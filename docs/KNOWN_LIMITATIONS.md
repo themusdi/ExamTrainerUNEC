@@ -35,6 +35,26 @@ credentials. See [SIGNING.md](SIGNING.md) and [SECURITY.md](SECURITY.md).
 
 ## Application limitations and compatibility
 
+- **Application logo:** the repository still contains the default Flutter icon assets (Windows
+  `.ico`, Linux 512 px PNG, macOS AppIcon set, Android mipmap set, iOS AppIcon set). The
+  owner-supplied logo is not present in the repository. `flutter/tool/prepare_app_icons.py`
+  prepares every platform asset from a supplied PNG without cropping or stretching; run it with
+  `--source logo.png --apply` after adding the original artwork. In-app branding is prepared at
+  `flutter/assets/branding/app_logo.png` by the same script, but is not enabled until a real
+  logo is supplied.
+- **PDF format detection:** the original `12.` + `•`/`√` layout is preserved. The new profiles
+  support check/cross marks, filled/empty circles or boxes, lettered options with marks and
+  staggered columns. These cases are refused with a clear error: colour/highlight-only answers,
+  drawn shapes that are not text, multiple correct markers in one question, options with no
+  correctness mark, non-increasing question numbers, and side-by-side columns whose text lines
+  are merged onto one extracted line. See `PDF_FORMAT_COMPATIBILITY_REPORT.md`.
+- **Update checker:** checks GitHub Releases over HTTPS only when Settings is opened and the
+  action is used, or once per 24 hours in the background after startup. It never downloads or
+  installs files. iOS links to the release page/App Store because an IPA cannot be installed
+  directly. Assets are matched by platform and architecture name; when the archive does not
+  name the current architecture (for example an arm64 Mac with only an x64-named DMG), the
+  release page is shown instead. GitHub rate limits and offline mode show a friendly message on
+  manual checks and are ignored by the background check.
 - **Real UNEC PDF corpus:** only one real UNEC exam PDF baseline was available earlier. The
   public repository does not redistribute it. Additional permitted real PDFs are still required
   for parser and compatibility coverage. Use synthetic fixtures such as

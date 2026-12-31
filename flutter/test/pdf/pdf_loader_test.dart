@@ -79,7 +79,7 @@ void main() {
   test('cache path uses sha and parser version', () {
     final sha = List.filled(64, 'a').join();
     final path = parseCachePath('/tmp/cache', sha);
-    expect(path, p.join('/tmp/cache', '$sha.v1.json.gz'));
+    expect(path, p.join('/tmp/cache', '$sha.v2.json.gz'));
     expect(
       parseCachePath('/tmp/cache', sha, parserVersion: 7),
       p.join('/tmp/cache', '$sha.v7.json.gz'),

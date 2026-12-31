@@ -5,6 +5,18 @@
 Security, CI/CD, signing, and release-engineering work. No stable `v3.0.0` release is published.
 `v3.0.0-rc1` remains unchanged.
 
+### Product quality milestone
+
+- Added evidence-based PDF format profiles for check/cross marks, filled/empty circles or boxes,
+  lettered options with marks and clearly separated columns. Ambiguous or unsupported layouts
+  now raise clear errors instead of a guessed answer key. Parser cache version bumped to 2.
+- Added a cross-platform update checker for stable GitHub Releases with a manual Settings
+  action, non-blocking daily startup check, semantic versioning, architecture-aware asset
+  selection, release-page fallback and HTTPS-only links. No automatic installation.
+- Added icon preparation and verification tooling for all platforms; the owner-supplied logo is
+  still required (existing icons remain Flutter defaults).
+- Updated Settings golden, tests, README, SECURITY and KNOWN_LIMITATIONS.
+
 ### Security fixes
 
 - Neutralised CSV formula injection in Python and Flutter exports; added tests.

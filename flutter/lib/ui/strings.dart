@@ -535,6 +535,24 @@ class AppStrings {
       '(except by restoring the backup).';
   static const String settingsHistoryCleared =
       'Exam history cleared. A backup was saved in the backup folder.';
+
+  // Update checker (GitHub Releases, stable versions only).
+  static const String settingsUpdates = 'Updates';
+  static String settingsCurrentVersion(String version) =>
+      'Current version: $version';
+  static String settingsAvailableVersion(String version) =>
+      'Available version: $version';
+  static const String settingsCheckUpdates = 'Check for updates';
+  static const String settingsCheckingUpdates = 'Checking…';
+  static const String settingsReleaseNotes = 'Release notes';
+  static const String settingsOpenDownload = 'Open download page';
+  static const String settingsOpenDownloadFailed =
+      'The link could not be opened. Copy the address and open it in a '
+      'browser:';
+  static const String settingsUpdatesPrivacy =
+      'The check contacts GitHub Releases for stable versions only. No '
+      'account, token or personal data is sent, and updates are never '
+      'installed automatically.';
   static const String yes = 'Yes';
   static const String no = 'No';
 

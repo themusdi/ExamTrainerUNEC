@@ -13,6 +13,7 @@ import 'package:exam_trainer/services/library_service.dart';
 import 'package:exam_trainer/services/platform_service.dart';
 import 'package:exam_trainer/services/settings_service.dart';
 import 'package:exam_trainer/services/stats_service.dart';
+import 'package:exam_trainer/services/update_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -69,6 +70,7 @@ class M5Env {
     FileSavePicker? fileSavePicker,
     PlatformService? platformService,
     DateTime Function()? statsToday,
+    UpdateService? updates,
     String? rootDir,
   }) async {
     final Directory dir;
@@ -106,6 +108,7 @@ class M5Env {
       filePicker: picker,
       fileSavePicker: fileSavePicker,
       platformService: platformService,
+      updates: updates,
       stats: statsToday == null ? null : StatsService(db, today: statsToday),
     );
     return M5Env._(

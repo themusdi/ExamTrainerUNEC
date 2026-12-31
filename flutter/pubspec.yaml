@@ -28,6 +28,7 @@ dependencies:
   screen_retriever: ^0.2.0
   superwallkit_flutter: ^2.10.0
   app_links: ^7.2.2
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:

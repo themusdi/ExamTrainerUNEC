@@ -5,7 +5,7 @@ void main() {
   test('app identity matches the Python app', () {
     expect(AppConfig.appName, 'Exam Trainer');
     expect(AppConfig.appVersion, '3.0.0');
-    expect(AppConfig.parserVersion, 1);
+    expect(AppConfig.parserVersion, 2);
   });
 
   test('font size range matches config.FONT_SIZE_RANGE', () {

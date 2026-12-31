@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -69,6 +70,8 @@ Future<void> main() async {
       windowService: windowService,
     );
     runApp(ExamTrainerApp(state: state, legacyFilePath: legacyFilePath));
+    // Non-blocking, at most once per day; failures are ignored by design.
+    unawaited(state.checkForUpdatesOnStartup());
   } catch (e) {
     // Python shows an error dialog and exits. Show the same failure clearly
     // instead of silently starting with an empty state.

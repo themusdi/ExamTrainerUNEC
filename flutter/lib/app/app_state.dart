@@ -15,6 +15,7 @@ import '../services/revision_service.dart';
 import '../services/session_service.dart';
 import '../services/settings_service.dart';
 import '../services/stats_service.dart';
+import '../services/update_service.dart';
 import '../services/window_service.dart';
 
 /// App-wide state: theme mode, base font size, fullscreen flag, background tasks and the
@@ -41,10 +42,12 @@ class AppState extends ChangeNotifier {
     PdfFilePicker? filePicker,
     FileSavePicker? fileSavePicker,
     PlatformService? platformService,
+    UpdateService? updates,
   }) : _theme = theme == 'dark' ? 'dark' : 'light',
        _fontSize = _clampFontSize(fontSize),
        windowService = windowService ?? const NoopWindowService(),
        platformService = platformService ?? PlatformService(),
+       updates = updates ?? UpdateService(settings: settings),
        tasks = taskController ?? TaskController() {
     this.database = database;
     this.sessions =
@@ -101,6 +104,7 @@ class AppState extends ChangeNotifier {
     WindowService? windowService,
     TaskController? taskController,
     PlatformService? platformService,
+    UpdateService? updates,
   }) => AppState(
     theme: settings.theme,
     fontSize: settings.fontSize,
@@ -117,6 +121,7 @@ class AppState extends ChangeNotifier {
     windowService: windowService,
     taskController: taskController,
     platformService: platformService,
+    updates: updates,
   );
 
   String _theme;
@@ -126,6 +131,32 @@ class AppState extends ChangeNotifier {
 
   /// Opens the data folder from Settings (injectable for tests).
   final PlatformService platformService;
+
+  /// Checks GitHub Releases for stable updates (never required for startup).
+  final UpdateService updates;
+
+  /// Latest update-check result shown in Settings.
+  UpdateCheckResult? latestUpdate;
+
+  /// Checks for a stable update. Failures are returned, never thrown.
+  Future<UpdateCheckResult?> checkForUpdates({bool manual = false}) async {
+    final result = await updates.checkForUpdates(manual: manual);
+    if (result != null) {
+      latestUpdate = result;
+      notifyListeners();
+    }
+    return result;
+  }
+
+  /// Startup check: runs in the background, at most once per day, and never
+  /// blocks or interrupts application startup.
+  Future<void> checkForUpdatesOnStartup() async {
+    try {
+      await checkForUpdates();
+    } catch (_) {
+      // Update checks must never affect normal startup.
+    }
+  }
 
   /// App-level background task state (progress strip in the shell).
   final TaskController tasks;
