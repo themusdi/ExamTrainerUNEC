@@ -443,42 +443,20 @@ jobs:
           set -Eeuo pipefail
           trap 'rc=$?; echo "::error title=iOS simulator build::Command failed at line $LINENO with exit code $rc"; exit $rc' ERR
           python3 -c "import subprocess; subprocess.run(['flutter','build','ios','--simulator','--debug','--no-codesign'], timeout=1800, check=True)"
-      - name: Install and launch simulator app
+      - name: Install simulator app
         shell: bash
         timeout-minutes: 5
         run: |
           set -Eeuo pipefail
-          trap 'rc=$?; echo "::error title=iOS simulator launch::Command failed at line $LINENO with exit code $rc"; exit $rc' ERR
+          trap 'rc=$?; echo "::error title=iOS simulator install::Command failed at line $LINENO with exit code $rc"; exit $rc' ERR
           APP="build/ios/iphonesimulator/Runner.app"
           test -d "$APP"
           xcrun simctl install "$IOS_SIM_UDID" "$APP"
-          LAUNCH_OUT="$(xcrun simctl launch "$IOS_SIM_UDID" com.examtrainer.examtrainer 2>&1)"
-          echo "$LAUNCH_OUT"
-          LAUNCH_PID="$(printf '%s\n' "$LAUNCH_OUT" | awk -F': ' '{print $2}' | tr -d '[:space:]')"
-          if [ -z "$LAUNCH_PID" ]; then
-            echo "::error title=iOS simulator launch::simctl launch did not return a process ID: $LAUNCH_OUT"
-            exit 1
-          fi
-          sleep 8
-          if ! ps -p "$LAUNCH_PID" -o command= >/dev/null 2>&1; then
-            echo "App process $LAUNCH_PID exited within 8 seconds."
-            ls -lt "$HOME/Library/Logs/DiagnosticReports" | head -20 || true
-            CRASH="$(ls -t "$HOME/Library/Logs/DiagnosticReports"/Runner* 2>/dev/null | head -1 || true)"
-            if [ -n "$CRASH" ]; then
-              echo "$CRASH"
-              head -120 "$CRASH"
-              python3 - "$CRASH" <<'PY'
-          import sys, urllib.parse
-          text = open(sys.argv[1], errors='replace').read()
-          print('::error title=iOS simulator launch::App process exited within 8 seconds: ' + urllib.parse.quote(text[:1800], safe=' '))
-          PY
-            else
-              echo "::error title=iOS simulator launch::App process exited within 8 seconds; no Runner crash report found"
-            fi
-            exit 1
-          fi
-          xcrun simctl terminate "$IOS_SIM_UDID" com.examtrainer.examtrainer >/dev/null 2>&1 || true
-          echo "Installed simulator app launched and stayed running (PID $LAUNCH_PID)."
+          xcrun simctl get_app_container "$IOS_SIM_UDID" com.examtrainer.examtrainer app >/dev/null
+          # A Flutter debug build needs a debugger/VM-service connection; it
+          # exits when started alone with simctl. The integration step starts
+          # it through the Flutter tool with that connection.
+          echo "Simulator app installed; integration step verifies launch and Home -> Settings."
       - name: Run integration workflow on simulator
         shell: bash
         timeout-minutes: 25
