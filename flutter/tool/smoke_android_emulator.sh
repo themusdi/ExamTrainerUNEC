@@ -56,8 +56,12 @@ PY
 fi
 ACTIVITY="$RUNNER_TEMP/activity.txt"
 adb -s "$SERIAL" shell dumpsys activity activities > "$ACTIVITY"
-if ! grep -E 'mResumedActivity|topResumedActivity' "$ACTIVITY" | grep -q 'com.examtrainer.examtrainer'; then
-  echo "::error title=Android emulator smoke::Release APK is not the resumed activity"
+RESUMED_OUT="$(grep -E 'ResumedActivity' "$ACTIVITY" || true)"
+if ! printf '%s\n' "$RESUMED_OUT" | grep -q 'com.examtrainer.examtrainer'; then
+  echo "$START_OUT"
+  echo "$RESUMED_OUT"
+  adb -s "$SERIAL" logcat -d -b crash -t 200 || true
+  echo "::error title=Android emulator smoke::Release APK is not the resumed activity: $(printf '%s | %s' "$START_OUT" "$RESUMED_OUT" | tr '\n' ' ' | cut -c1-1400)"
   exit 1
 fi
 if adb -s "$SERIAL" logcat -d -t 300 | grep -q 'FATAL EXCEPTION'; then
