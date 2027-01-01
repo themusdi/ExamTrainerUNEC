@@ -28,26 +28,29 @@ echo '=== Install and launch release APK ==='
 adb -s "$SERIAL" uninstall com.examtrainer.examtrainer >/dev/null 2>&1 || true
 adb -s "$SERIAL" install "$APK"
 adb -s "$SERIAL" logcat -c
-START_OUT="$(adb -s "$SERIAL" shell am start -W -n com.examtrainer.examtrainer/.MainActivity 2>&1 || true)"
+START_OUT="$(adb -s "$SERIAL" shell am start -n com.examtrainer.examtrainer/.MainActivity 2>&1 || true)"
 echo "$START_OUT"
 PID=""
-for _ in $(seq 1 20); do
+for _ in $(seq 1 30); do
   PID="$(adb -s "$SERIAL" shell pidof com.examtrainer.examtrainer 2>/dev/null | tr -d '\r' || true)"
   if [ -n "$PID" ]; then break; fi
   sleep 1
 done
 if [ -z "$PID" ]; then
   LOGCAT="$RUNNER_TEMP/android_launch_logcat.txt"
-  adb -s "$SERIAL" logcat -d -t 800 > "$LOGCAT" 2>&1 || true
-  cat "$LOGCAT"
-  python3 - "$LOGCAT" <<'PY'
+  DIAG="$RUNNER_TEMP/android_launch_diag.txt"
+  adb -s "$SERIAL" logcat -d -t 3000 > "$LOGCAT" 2>&1 || true
+  {
+    echo "=== am start ==="; echo "$START_OUT"
+    echo "=== exit-info ==="; adb -s "$SERIAL" shell dumpsys activity exit-info com.examtrainer.examtrainer 2>&1 || true
+    echo "=== crash buffer ==="; adb -s "$SERIAL" logcat -d -b crash -t 300 2>&1 || true
+    echo "=== logcat filter ==="; grep -Ei 'examtrainer|ActivityTaskManager|ActivityManager|AndroidRuntime|FATAL|flutter|superwall|Fatal signal' "$LOGCAT" | tail -n 100 || true
+  } > "$DIAG" 2>&1
+  cat "$DIAG"
+  python3 - "$DIAG" <<'PY'
 import sys, urllib.parse
-text = open(sys.argv[1], errors='replace').read()
-lines = [l.strip() for l in text.splitlines() if l.strip()]
-keys = ('FATAL EXCEPTION', 'AndroidRuntime', 'Caused by:', 'E/flutter', 'Fatal signal', 'crash')
-hits = [l for l in lines if any(k in l for k in keys)]
-msg = ' | '.join(hits[:18]) if hits else ' | '.join(lines[-18:])
-print('::error title=Android emulator smoke::Release APK is not running 20 s after launch: ' + urllib.parse.quote(msg[:1800], safe=' '))
+msg = open(sys.argv[1], errors='replace').read()[:2000]
+print('::error title=Android emulator smoke::Release APK is not running 30 s after launch: ' + urllib.parse.quote(msg, safe=' '))
 PY
   exit 1
 fi

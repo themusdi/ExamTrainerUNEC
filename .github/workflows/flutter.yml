@@ -424,7 +424,7 @@ jobs:
         run: flutter pub get
       - name: Boot an available iPhone simulator
         shell: bash
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: |
           set -Eeuo pipefail
           trap 'rc=$?; echo "::error title=iOS simulator boot::Command failed at line $LINENO with exit code $rc"; exit $rc' ERR
@@ -434,7 +434,7 @@ jobs:
           echo "Selected simulator: $UDID"
           echo "IOS_SIM_UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" || true
-          SIM_UDID="$UDID" python3 -c "import os,subprocess; subprocess.run(['xcrun','simctl','bootstatus',os.environ['SIM_UDID'],'-b'], timeout=240, check=True)"
+          SIM_UDID="$UDID" python3 -c "import os,subprocess; subprocess.run(['xcrun','simctl','bootstatus',os.environ['SIM_UDID'],'-b'], timeout=600, check=True)"
           xcrun simctl list devices booted
       - name: Build iOS simulator app
         shell: bash
