@@ -73,6 +73,11 @@ android {
 
     buildTypes {
         release {
+            // Keep Room and WorkManager reflective constructors under AGP 9 R8.
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             // Use the upload/release keystore when configured. Without one,
             // CI verification builds are debug-signed and are NOT publishable.
             signingConfig = if (hasReleaseSigning) {
