@@ -49,8 +49,19 @@ fi
 echo "Android release APK launch smoke passed (PID $PID)."
 
 echo '=== Integration workflow: Home -> Settings ==='
-if ! flutter test integration_test/app_test.dart -d "$SERIAL"; then
-  echo "::error title=Android emulator smoke::Home -> Settings integration test failed"
+INTEGRATION_LOG="$RUNNER_TEMP/android_integration.log"
+if ! flutter test integration_test/app_test.dart -d "$SERIAL" >"$INTEGRATION_LOG" 2>&1; then
+  cat "$INTEGRATION_LOG"
+  python3 - "$INTEGRATION_LOG" <<'PY'
+import sys, urllib.parse
+text = open(sys.argv[1], errors='replace').read()
+lines = [l.strip() for l in text.splitlines() if l.strip()]
+keys = ('EXCEPTION', 'Exception', 'Expected:', 'Actual:', 'Which:', 'timed out', 'Timeout', 'Test failed', 'Error', 'pumpAndSettle', 'RenderFlex', 'overflow', 'assertion')
+hits = [l for l in lines if any(k in l for k in keys)]
+msg = ' | '.join(hits[:18]) if hits else ' | '.join(lines[-18:])
+msg = urllib.parse.quote(msg[:1800], safe=' ')
+print('::error title=Android emulator smoke::Home -> Settings integration test failed: ' + msg)
+PY
   exit 1
 fi
 echo "Android emulator smoke passed: release APK launch and debug integration workflow."

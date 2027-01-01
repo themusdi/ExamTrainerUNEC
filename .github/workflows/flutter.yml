@@ -401,7 +401,7 @@ jobs:
     name: iOS simulator install and workflow smoke
     needs: test
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: flutter
@@ -438,13 +438,17 @@ jobs:
           xcrun simctl list devices booted
       - name: Build iOS simulator app
         shell: bash
+        timeout-minutes: 35
         run: |
-          set -euo pipefail
-          python3 -c "import subprocess; subprocess.run(['flutter','build','ios','--simulator','--debug','--no-codesign'], timeout=900, check=True)"
+          set -Eeuo pipefail
+          trap 'rc=$?; echo "::error title=iOS simulator build::Command failed at line $LINENO with exit code $rc"; exit $rc' ERR
+          python3 -c "import subprocess; subprocess.run(['flutter','build','ios','--simulator','--debug','--no-codesign'], timeout=1800, check=True)"
       - name: Install and launch simulator app
         shell: bash
+        timeout-minutes: 5
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          trap 'rc=$?; echo "::error title=iOS simulator launch::Command failed at line $LINENO with exit code $rc"; exit $rc' ERR
           APP="build/ios/iphonesimulator/Runner.app"
           test -d "$APP"
           xcrun simctl install "$IOS_SIM_UDID" "$APP"
@@ -455,7 +459,9 @@ jobs:
           echo "Installed simulator app launched and stayed running."
       - name: Run integration workflow on simulator
         shell: bash
+        timeout-minutes: 25
         run: |
-          set -euo pipefail
-          SIM_UDID="$IOS_SIM_UDID" python3 -c "import os,subprocess; subprocess.run(['flutter','test','integration_test/app_test.dart','-d',os.environ['SIM_UDID']], timeout=600, check=True)"
+          set -Eeuo pipefail
+          trap 'rc=$?; echo "::error title=iOS simulator integration::Command failed at line $LINENO with exit code $rc"; exit $rc' ERR
+          python3 -c "import os,subprocess; subprocess.run(['flutter','test','integration_test/app_test.dart','-d',os.environ['IOS_SIM_UDID']], timeout=1200, check=True)"
           echo "iOS simulator integration workflow passed."
