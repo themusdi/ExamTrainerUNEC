@@ -13,7 +13,9 @@ void main() {
     await tester.pumpWidget(ExamTrainerApp(state: AppState()));
     await tester.pumpAndSettle();
     expect(find.text('Welcome to Exam Trainer'), findsOneWidget);
-    expect(find.text('Exam Trainer'), findsWidgets);
+    // Phones show the destination label (Home) in the app bar; the full app
+    // name is in the welcome heading. Wider layouts also show it as a title.
+    expect(find.textContaining('Exam Trainer'), findsWidgets);
 
     final navigator = tester.state<NavigatorState>(
       find.byType(Navigator).first,
