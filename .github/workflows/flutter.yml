@@ -463,5 +463,18 @@ jobs:
         run: |
           set -Eeuo pipefail
           trap 'rc=$?; echo "::error title=iOS simulator integration::Command failed at line $LINENO with exit code $rc"; exit $rc' ERR
-          python3 -c "import os,subprocess; subprocess.run(['flutter','test','integration_test/app_test.dart','-d',os.environ['IOS_SIM_UDID']], timeout=1200, check=True)"
+          IOS_LOG="$RUNNER_TEMP/ios_integration.log"
+          if ! flutter test integration_test/app_test.dart -d "$IOS_SIM_UDID" >"$IOS_LOG" 2>&1; then
+            cat "$IOS_LOG"
+            python3 - "$IOS_LOG" <<'PY'
+          import sys, urllib.parse
+          text = open(sys.argv[1], errors='replace').read()
+          lines = [l.strip() for l in text.splitlines() if l.strip()]
+          keys = ('EXCEPTION', 'Exception', 'Expected:', 'Actual:', 'Which:', 'timed out', 'Timeout', 'Test failed', 'Error', 'pumpAndSettle', 'RenderFlex', 'overflow', 'assertion')
+          hits = [l for l in lines if any(k in l for k in keys)]
+          msg = ' | '.join(hits[:18]) if hits else ' | '.join(lines[-18:])
+          print('::error title=iOS simulator integration::Home -> Settings integration test failed: ' + urllib.parse.quote(msg[:1800], safe=' '))
+          PY
+            exit 1
+          fi
           echo "iOS simulator integration workflow passed."

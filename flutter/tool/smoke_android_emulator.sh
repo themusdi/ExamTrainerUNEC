@@ -28,11 +28,27 @@ echo '=== Install and launch release APK ==='
 adb -s "$SERIAL" uninstall com.examtrainer.examtrainer >/dev/null 2>&1 || true
 adb -s "$SERIAL" install "$APK"
 adb -s "$SERIAL" logcat -c
-adb -s "$SERIAL" shell am start -W -n com.examtrainer.examtrainer/.MainActivity
-sleep 10
-PID="$(adb -s "$SERIAL" shell pidof com.examtrainer.examtrainer | tr -d '\r')"
+START_OUT="$(adb -s "$SERIAL" shell am start -W -n com.examtrainer.examtrainer/.MainActivity 2>&1 || true)"
+echo "$START_OUT"
+PID=""
+for _ in $(seq 1 20); do
+  PID="$(adb -s "$SERIAL" shell pidof com.examtrainer.examtrainer 2>/dev/null | tr -d '\r' || true)"
+  if [ -n "$PID" ]; then break; fi
+  sleep 1
+done
 if [ -z "$PID" ]; then
-  echo "::error title=Android emulator smoke::Release APK is not running after launch"
+  LOGCAT="$RUNNER_TEMP/android_launch_logcat.txt"
+  adb -s "$SERIAL" logcat -d -t 800 > "$LOGCAT" 2>&1 || true
+  cat "$LOGCAT"
+  python3 - "$LOGCAT" <<'PY'
+import sys, urllib.parse
+text = open(sys.argv[1], errors='replace').read()
+lines = [l.strip() for l in text.splitlines() if l.strip()]
+keys = ('FATAL EXCEPTION', 'AndroidRuntime', 'Caused by:', 'E/flutter', 'Fatal signal', 'crash')
+hits = [l for l in lines if any(k in l for k in keys)]
+msg = ' | '.join(hits[:18]) if hits else ' | '.join(lines[-18:])
+print('::error title=Android emulator smoke::Release APK is not running 20 s after launch: ' + urllib.parse.quote(msg[:1800], safe=' '))
+PY
   exit 1
 fi
 ACTIVITY="$RUNNER_TEMP/activity.txt"
