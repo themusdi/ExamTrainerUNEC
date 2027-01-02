@@ -401,7 +401,7 @@ jobs:
     name: iOS simulator install and workflow smoke
     needs: test
     runs-on: macos-15-intel
-    timeout-minutes: 90
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: flutter
@@ -414,13 +414,13 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - name: Select Xcode matching the iOS 18 simulator runtime
+      - name: Select Xcode with the iOS 26 simulator runtime
         run: |
           ls -d /Applications/Xcode*.app
-          # Xcode 16.4 is the runner default and matches the installed iOS 18.5
-          # simulator runtime; newer Xcode versions ship the iOS 26 runtime.
-          if [ -d /Applications/Xcode_16.4.app ]; then
-            XCODE_APP=/Applications/Xcode_16.4.app
+          # superwall-ios needs Swift tools 6.2, so Xcode 16 cannot build the app.
+          # Xcode 26.3 matches the installed iOS 26.2 simulator runtime.
+          if [ -d /Applications/Xcode_26.3.app ]; then
+            XCODE_APP=/Applications/Xcode_26.3.app
           else
             XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
           fi
@@ -430,17 +430,34 @@ jobs:
         run: flutter pub get
       - name: Boot an available iPhone simulator
         shell: bash
-        timeout-minutes: 12
+        timeout-minutes: 20
         run: |
           set -Eeuo pipefail
           trap 'rc=$?; echo "::error title=iOS simulator boot::Command failed at line $LINENO with exit code $rc"; exit $rc' ERR
-          # Prefer the installed iOS 18.x runtime: the newest iOS 26 simulator
-          # runtime does not boot reliably on the Intel macOS runner.
-          UDID="$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(dev['udid'] for rt in sorted(d) if 'iOS-18' in rt for dev in d[rt] if dev.get('isAvailable') and 'iPhone' in dev.get('name','')))")"
+          xcrun simctl list runtimes
+          # Prefer the iOS 26.2 runtime that matches Xcode 26.3, then any iOS 26
+          # or iOS 18 runtime with an available iPhone device.
+          UDID="$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          keys = sorted(k for k in d if d[k])
+          def pick(pred):
+              for k in keys:
+                  if pred(k):
+                      for dev in d[k]:
+                          if dev.get('isAvailable') and 'iPhone' in dev.get('name', ''):
+                              return dev['udid']
+          for pred in (lambda k: 'iOS-26-2' in k, lambda k: 'iOS-26' in k, lambda k: 'iOS-18' in k):
+              u = pick(pred)
+              if u:
+                  print(u)
+                  break
+          ")"
+          test -n "$UDID"
           echo "Selected simulator: $UDID"
           echo "IOS_SIM_UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" || true
-          SIM_UDID="$UDID" python3 -c "import os,subprocess; subprocess.run(['xcrun','simctl','bootstatus',os.environ['SIM_UDID'],'-b'], timeout=600, check=True)"
+          SIM_UDID="$UDID" python3 -c "import os,subprocess; subprocess.run(['xcrun','simctl','bootstatus',os.environ['SIM_UDID'],'-b'], timeout=900, check=True)"
           xcrun simctl list devices booted
       - name: Patch the Flutter simulator log-stream race
         shell: bash
