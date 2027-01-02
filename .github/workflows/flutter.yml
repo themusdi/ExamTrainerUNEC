@@ -436,6 +436,17 @@ jobs:
           xcrun simctl boot "$UDID" || true
           SIM_UDID="$UDID" python3 -c "import os,subprocess; subprocess.run(['xcrun','simctl','bootstatus',os.environ['SIM_UDID'],'-b'], timeout=600, check=True)"
           xcrun simctl list devices booted
+      - name: Patch the Flutter simulator log-stream race
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          set -Eeuo pipefail
+          trap 'rc=$?; echo "::error title=Flutter iOS log-stream patch::Command failed at line $LINENO with exit code $rc"; exit $rc' ERR
+          # Flutter 3.50 misses the Dart VM Service line on the simulator log
+          # stream (flutter/flutter#181771). Apply the upstream 3.52 fix
+          # (flutter/flutter#193142) to the CI Flutter tool before the test.
+          python3 tool/patch_flutter_ios_log_stream.py
+          flutter --version
       - name: Build, install and run the integration workflow on simulator
         shell: bash
         timeout-minutes: 55
