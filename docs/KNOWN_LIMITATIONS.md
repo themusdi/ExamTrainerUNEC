@@ -47,8 +47,11 @@ credentials. See [SIGNING.md](SIGNING.md) and [SECURITY.md](SECURITY.md).
   `superwall-ios` requires Swift tools 6.2, and Xcode 26.3 with the older iOS 18 runtime hung
   or failed to launch the app. The CI job also applies the upstream flutter/flutter#193142
   fix to the Flutter 3.50 tool because it can miss the Dart VM Service line on the simulator
-  log stream (flutter/flutter#181771); remove `tool/patch_flutter_ios_log_stream.py` and its
-  CI step when the project moves to Flutter 3.52 or newer. No physical-device test was
+  log stream (flutter/flutter#181771). #193142 was merged upstream on 2026-10-15; no stable
+  Flutter release tag with the fix was available when this was checked. Remove
+  `tool/patch_flutter_ios_log_stream.py` and its CI step when `FLUTTER_VERSION` contains the
+  fix (`logReader._ready.future` in `simulators.dart`); until then the script is a no-op on
+  already-patched source and fails on unexpected source. No physical-device test was
   performed. The release workflow archives and exports a signed IPA using an Apple
   Distribution certificate and provisioning profile, but it needs owner credentials and has
   not run yet. App Store Connect upload remains an owner action.

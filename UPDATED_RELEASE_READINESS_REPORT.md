@@ -1,20 +1,21 @@
 # Updated Release Readiness Report
 
-Date: 2027-01-02 (final real-world validation and release preparation)
+Date: 2027-01-02 (final real-world validation, PR review and release-candidate preparation)
 Branch: `feature/superwall-integration` (PR #5, open, not merged)
 Validated code commit: `faa022834370e2967ea32b4d41ab00e2a17febaa` (CI run 46; green)
+Reviewed PR #5 head before final docs: `beb2e670` (CI run 47; green)
 Stable release: **not published**. `v3.0.0-rc1` unchanged.
 
 ## Milestone result
 
 | Area | Result |
 |---|---|
-| PR #4 and PR #5 | **Prepared, no conflicts, not merged.** Both are open and have no review approval yet. |
+| PR #4 and PR #5 | **Reviewed, no conflicts, not merged.** Both are open and have no review approval yet. The human-review checklist is below. |
 | Desktop clean-install smokes | **Passed on CI runners.** Linux system-wide `.deb` install and AppImage launch, Windows installed-app launch, and macOS copy-from-DMG launch are automated. |
 | Android emulator | **Passed in CI.** Android 15 emulator runs the Home -> Settings integration workflow, then installs and launches the release APK and checks the resumed activity. |
 | iOS simulator | **Passed in CI.** Xcode 26.3 with the matching iOS 26.2 simulator runtime builds, installs and launches the debug app through the Flutter test runner and runs the Home -> Settings integration workflow. |
 | macOS Apple Silicon | **Implemented as a universal DMG.** Every Mach-O in the app is checked for both `x86_64` and `arm64`. |
-| Logo | **Still blocked on the file.** The photo was supplied in chat again on 2027-01-02, but no logo file appeared in the workspace or repository; no artwork was recreated. |
+| Logo | **Still blocked on the file.** The photo was supplied in chat again on 2027-01-02 and the path `/docs/1798671118273.jpg` was given, but that file does not exist in the workspace, repository or git history; no artwork was recreated. |
 | Security and signing | **All free preparation verified.** Workflow YAML, shell syntax, the 20 required secret names and the six `release` environment job references match the documentation. Credentials and environment protection remain owner actions. |
 | Final regression | **Passed locally and in CI.** Python 63 tests, full Flutter 687 passed / 3 skipped, analyze/format clean, and all CI jobs in run 46 pass. |
 
@@ -54,7 +55,9 @@ used as a pass criterion; the integration test is the simulator launch check.
 
 Run: [flutter run 46](https://github.com/themusdi/ExamTrainerUNEC/actions/runs/53272720937)
 (`id 53272720937`), commit `faa0228`, conclusion **success**, 2027-01-02 08:32:25 UTC to
-09:05:57 UTC. All eight jobs succeeded:
+09:05:57 UTC. Run 47 (`id 53276661777`, commit `beb2e67`) also passed all eight jobs and all
+PR checks, including the same iOS simulator and Android emulator workflows. Run 46 jobs:
+
 
 | Job | Job ID | Result |
 |---|---|---|
@@ -123,9 +126,11 @@ iOS simulator failures and fixes:
 ## Logo status
 
 A logo image (navy tile, white graduation cap, white “E”, blue check mark) was attached in
-chat again on 2026-12-31, 2027-01-01 and 2027-01-02. Searches of the workspace, home
-directories, temp directories and repository found no image attachment or logo file; the
-repository still has no `logo.png`, so the icons remain Flutter defaults and
+chat again on 2026-12-31, 2027-01-01 and 2027-01-02, and the path
+`/docs/1798671118273.jpg` was given on 2027-01-02. That file does not exist in the
+workspace (`docs/1798671118273.jpg` is missing), in the repository, or in git history.
+Searches of the workspace, home directories, temp directories and repository found no logo
+file; the repository still has no `logo.png`, so the icons remain Flutter defaults and
 `flutter/assets/branding/app_logo.png` is not enabled. `prepare_app_icons.py --verify` passes.
 Required input: the original square PNG (preferably `logo.png`, 1024x1024 or larger, sRGB)
 placed in the workspace or committed to the branch. Then run:
@@ -163,6 +168,107 @@ CI: run 46 on commit `faa0228` passed all eight jobs listed above, including the
 and Python test job, all five platform builds, desktop clean-install/launch smokes, the
 universal macOS check, the Android emulator release launch and integration test, and the iOS
 simulator integration test.
+
+## Final PR review findings (2027-01-02)
+
+- **Stacking:** PR #4 (`production/security-readiness` -> `main`, head `d20f67d`, base
+  `df61e815`) is open, mergeable and has 17 passing checks and no reviews. PR #5
+  (`feature/superwall-integration` -> `production/security-readiness`) is open, mergeable and
+  has green checks and no reviews. Its branch merge base is `59c3abe` (PR #4's parent), and
+  its commit `73872fa` has an identical `flutter.yml` change to PR #4's final commit `d20f67d`
+  (diff of the two changes is empty). PR #5 therefore sits on the same content as PR #4;
+  merging PR #4 first leaves no duplicate or conflicting change. `git merge-tree` is clean for
+  PR #5 onto both PR #4 and `main`. After PR #4 merges, retarget PR #5 to `main`.
+- **Duplicated or missing changes:** the only overlapping commit is the equivalent Windows
+  Flutter action fix (`73872fa` / `d20f67d`); no other file has conflicting edits. Both diffs
+  were reviewed: PR #4 has 44 files (security hardening, signed release workflow, signing
+  docs); PR #5 has 84 files (Superwall, PDF format profiles, update checker, validation CI,
+  tests, fixtures and reports). No change in one PR is required by the other except that
+  PR #5 builds on PR #4's security and release files.
+- **Flutter iOS log-stream patch:** `flutter/tool/patch_flutter_ios_log_stream.py` applies six
+  exact replacements to Flutter 3.50.4 `packages/flutter_tools/lib/src/ios/simulators.dart`.
+  After the review correction, the changed lines are identical to upstream
+  flutter/flutter#193142 (merged to master 2026-10-15). The script is deterministic (fixed
+  text, no network), idempotent (no-op when `logReader._ready.future` is present), fails on an
+  unexpected source layout, and is used only by the `ios-simulator` CI job. It removes the
+  cached tool snapshot so the next `flutter --version` rebuilds the tool. Remove the script
+  and its CI step when `FLUTTER_VERSION` contains #193142; no stable Flutter tag with the fix
+  was available when checked.
+- **Android R8 rules:** `proguard-rules.pro` keeps the no-argument constructors of Room
+  `RoomDatabase` subclasses and WorkManager `InputMerger` subclasses, and the release build
+  type references the file explicitly. The CI run 46 and 47 emulator jobs install and launch
+  the release APK, confirm the resumed activity without a fatal exception, and pass the Home
+  -> Settings integration test.
+- **Release asset naming:** `release.yml` creates `exam-trainer-<v>-windows-x64-setup.exe`,
+  `exam-trainer-<v>-linux-x86_64.AppImage`, `exam-trainer_<v>_amd64.deb`,
+  `exam-trainer-<v>-macos-universal.dmg`, `exam-trainer-<v>-android.apk`,
+  `exam-trainer-<v>-android.aab` and `exam-trainer-<v>-ios.ipa`. These match
+  `docs/RELEASE.md`, `docs/SIGNING.md`, the packaging scripts and the update checker suffix
+  and architecture rules (`universal` accepted for macOS x64/arm64 only; Android fat APK;
+  iOS gets the release page).
+- **Secrets and private data:** no keystores, certificates, provisioning profiles, `.env`
+  files, private keys or real UNEC PDFs are tracked. The `.gitignore` covers those types and
+  the confidential PDF folders. The only password-like added lines are CI expressions that
+  write environment variables from ephemeral/test or `secrets.*` values. All added PDF/cache
+  fixtures are generated synthetic test files. CI Gitleaks, OSV and Bandit checks pass.
+- **Documentation consistency:** docs and reports were checked against the final workflows,
+  scripts, patch and asset names. The patch-removal condition was corrected to refer to a
+  Flutter release containing flutter/flutter#193142 (the fix is on master; no stable tag was
+  found). The logo path and the missing file are recorded in `LOGO_INTEGRATION_REPORT.md` and
+  this report.
+
+## Human review checklist
+
+### PR #4 (`production/security-readiness` -> `main`)
+- [ ] Confirm the scope is security and release engineering only, with no app behavior change
+      beyond export/cache/save hardening.
+- [ ] Review `release.yml` protected `release` environment, fail-closed secret checks, tag and
+      version validation, no release overwrite, and artifact verification.
+- [ ] Review secret names and owner instructions in `docs/SIGNING.md`, `docs/SECURITY.md` and
+      `docs/RELEASE.md`.
+- [ ] Review export sanitisation, cache digest validation, save filename checks and their tests.
+- [ ] Confirm CI checks pass on `d20f67d` and approve or request changes.
+
+### PR #5 (`feature/superwall-integration` -> `production/security-readiness`)
+- [ ] Confirm PR #4 is merged first (or retarget PR #5 to `main` after PR #4 merges).
+- [ ] Review Superwall setup and tests; confirm no paywall, subscription or feature gating is
+      added to user flows.
+- [ ] Review PDF format profiles, strict rejection cases, fixtures and Python/Dart parity.
+- [ ] Review update checker asset selection, HTTPS-only behavior and architecture rules.
+- [ ] Review Android R8 keep rules and the explicit release `proguardFiles` entry.
+- [ ] Review the CI-only iOS simulator log-stream patch, its upstream match, and the removal
+      condition; confirm the iOS job uses Xcode 26.3 with the iOS 26.2 runtime.
+- [ ] Confirm no secrets, credentials or private PDFs are present in the diff.
+- [ ] Confirm checks pass on the PR head (`beb2e67` or later docs-only head) and approve or
+      request changes.
+
+## Exact owner actions
+
+1. **Logo:** put the original square PNG in the workspace, preferably `logo.png`,
+   1024x1024 or larger, sRGB. The supplied `/docs/1798671118273.jpg` path does not exist.
+   Run `python flutter/tool/prepare_app_icons.py --source logo.png --apply --verify`, enable
+   `flutter/assets/branding/app_logo.png` if the in-app asset is wanted, commit and verify.
+2. **Signing:** create the protected `release` environment in GitHub with required reviewers
+   and these 20 secrets (names only, matching `release.yml` and `docs/SIGNING.md`):
+   `WINDOWS_CERTIFICATE_PFX_BASE64`, `WINDOWS_CERTIFICATE_PASSWORD`,
+   `WINDOWS_CERT_SHA256`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_CERT_SHA256`,
+   `MACOS_CERTIFICATE_P12_BASE64`, `MACOS_CERTIFICATE_PASSWORD`, `MACOS_NOTARY_ISSUER_ID`,
+   `MACOS_NOTARY_KEY_ID`, `MACOS_NOTARY_KEY_P8_BASE64`,
+   `IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64`, `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD`,
+   `IOS_TEAM_ID`, `IOS_PROVISIONING_PROFILE_BASE64`, `LINUX_GPG_PRIVATE_KEY`,
+   `LINUX_GPG_PASSPHRASE`, `LINUX_GPG_KEY_ID`. Exact formats and usage are in
+   `docs/SIGNING.md`. Back up keys offline and never commit them.
+3. **Physical devices:** install and test the signed Android APK/AAB on a physical Android
+   device and the signed iOS IPA via TestFlight on a physical iPhone/iPad. Check library,
+   exam, PDF import, file picker, save/share and upgrade.
+4. **Clean machines:** test install, launch, update/uninstall and data preservation on a
+   clean Windows machine (also check the VC++ runtime), a clean Linux desktop and a physical
+   Intel and Apple Silicon Mac. Run the signed/notarized macOS DMG and signed Windows
+   installer through Gatekeeper/SmartScreen.
+5. **Store and legal:** upload the signed Android AAB to Play Console and the signed iOS IPA
+   to App Store Connect/TestFlight, complete metadata and review; validate a wider permitted
+   UNEC PDF corpus and complete legal review for store distribution.
 
 ## Remaining blockers before a stable release
 

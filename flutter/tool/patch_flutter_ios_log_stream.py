@@ -4,13 +4,16 @@
 Flutter 3.50 can start an iOS simulator app before its `simctl log stream` is
 ready. The log stream then misses the "Dart VM service is listening" line and
 `flutter test` waits forever after "Xcode build done."
-(flutter/flutter#181771). The fix is merged for Flutter 3.52; this script
-applies the same change to the local Flutter SDK used by CI and removes the
-cached tool snapshot so the next `flutter` command rebuilds it.
+(flutter/flutter#181771). The fix is flutter/flutter#193142, merged upstream
+to master on 2026-10-15; this script applies the same change to the local
+Flutter SDK used by CI and removes the cached tool snapshot so the next
+`flutter` command rebuilds it.
 
-The script is a no-op when the fix is already present. It fails if the
-installed `simulators.dart` does not match the expected Flutter 3.50.x text,
-so a future Flutter upgrade cannot silently hide a mismatch.
+The script is a no-op when the fix is already present and fails if the
+installed `simulators.dart` does not match the expected Flutter 3.50.x text.
+Remove this script and its CI step once FLUTTER_VERSION is a Flutter release
+that contains flutter/flutter#193142 (`logReader._ready.future` in
+`simulators.dart`). The script then reports the fix as already present.
 """
 from __future__ import annotations
 
@@ -49,9 +52,10 @@ REPLACEMENTS = [
       );
       // Launch the app only after the log stream is ready; otherwise the
       // Dart VM Service URL it logs on startup can be missed.
-      final timer = Timer(const Duration(seconds: 30), () {
+      const warningDelay = Duration(seconds: 30);
+      final timer = Timer(warningDelay, () {
         globals.printError(
-          'The iOS simulator log stream did not start after 30 seconds. '
+          'The iOS simulator log stream did not start after ${warningDelay.inSeconds} seconds. '
           'This is taking much longer than expected...',
         );
       });

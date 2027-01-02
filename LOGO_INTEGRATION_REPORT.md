@@ -6,10 +6,11 @@ Date: 2027-01-02 (final validation follow-up)
 
 **Blocked on the logo file.** A logo image (navy tile with white graduation cap, white “E”
 and blue check mark) was supplied again as a chat image on 2026-12-31, 2027-01-01 and
-2027-01-02. Searches of the workspace, home directories, temp directories and repository
-found no image attachment or logo file (only the earlier RC1 screenshot); the repository
-still has no `logo.png`. The chat image is visible, but its bytes are not exposed to
-workspace tools. Nothing was invented, traced, recreated or replaced. Every application icon
+2027-01-02, and the path `/docs/1798671118273.jpg` was given on 2027-01-02. That file is
+not present in the workspace (`docs/1798671118273.jpg` does not exist), in the repository,
+or in git history, and searches of the workspace, home, temp and repository found no logo
+file (only the earlier RC1 screenshot); the repository still has no `logo.png`. The chat
+image is visible, but its bytes are not exposed to workspace tools. Nothing was invented, traced, recreated or replaced. Every application icon
 asset in the repository is still the default Flutter icon.
 
 The icon pipeline, validation and build-reference checks are ready. Add the original logo

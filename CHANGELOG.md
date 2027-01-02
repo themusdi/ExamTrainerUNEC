@@ -26,7 +26,9 @@ Security, CI/CD, signing, and release-engineering work. No stable `v3.0.0` relea
   timeouts.
 - Worked around the Flutter 3.50 iOS simulator log-stream race (flutter/flutter#181771) in CI:
   `tool/patch_flutter_ios_log_stream.py` applies the upstream flutter/flutter#193142 fix to
-  the installed Flutter tool and rebuilds its snapshot before the integration test. The job
+  the installed Flutter tool and rebuilds its snapshot before the integration test. The patch
+  changes exactly the lines of the upstream fix and is a no-op once Flutter includes it;
+  remove the script and CI step when `FLUTTER_VERSION` contains flutter/flutter#193142. The job
   stops and retries a launch that produces no test output for three minutes after
   `Xcode build done`, and reboots the simulator before a retry. The Android integration step
   retries an ADB/tool startup failure.

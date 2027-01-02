@@ -115,7 +115,8 @@ Launch smoke tests:
   The iOS job uses Xcode 26.3 with the matching iOS 26.2 simulator runtime. Its integration
   step applies the upstream flutter/flutter#193142 tool patch
   (`tool/patch_flutter_ios_log_stream.py`) for the Flutter 3.50 simulator log-stream race,
-  then builds, installs and launches the debug app through the Flutter test runner. A
+  then builds, installs and launches the debug app through the Flutter test runner. Remove
+  the patch step when `FLUTTER_VERSION` includes flutter/flutter#193142. A
   standalone `simctl launch` of a debug build exits without a debugger connection. These are
   emulator/simulator checks, not physical-device tests.
 
