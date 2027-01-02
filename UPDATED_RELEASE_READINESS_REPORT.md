@@ -15,7 +15,7 @@ Stable release: **not published**. `v3.0.0-rc1` unchanged.
 | Android emulator | **Passed in CI.** Android 15 emulator runs the Home -> Settings integration workflow, then installs and launches the release APK and checks the resumed activity. |
 | iOS simulator | **Passed in CI.** Xcode 26.3 with the matching iOS 26.2 simulator runtime builds, installs and launches the debug app through the Flutter test runner and runs the Home -> Settings integration workflow. |
 | macOS Apple Silicon | **Implemented as a universal DMG.** Every Mach-O in the app is checked for both `x86_64` and `arm64`. |
-| Logo | **Still blocked on the file.** The photo was supplied in chat again on 2027-01-02 and the path `/docs/1798671118273.jpg` was given, but that file does not exist in the workspace, repository or git history; no artwork was recreated. |
+| Logo | **Integrated.** The owner-supplied logo on `main` at `docs/1798671118273.jpg` (commit `051aacc0`, 2048×2048 JPEG) was used to generate all platform icons and the in-app candidate; `prepare_app_icons.py --verify` passes. |
 | Security and signing | **All free preparation verified.** Workflow YAML, shell syntax, the 20 required secret names and the six `release` environment job references match the documentation. Credentials and environment protection remain owner actions. |
 | Final regression | **Passed locally and in CI.** Python 63 tests, full Flutter 687 passed / 3 skipped, analyze/format clean, and all CI jobs in run 46 pass. |
 
@@ -125,19 +125,20 @@ iOS simulator failures and fixes:
 
 ## Logo status
 
-A logo image (navy tile, white graduation cap, white “E”, blue check mark) was attached in
-chat again on 2026-12-31, 2027-01-01 and 2027-01-02, and the path
-`/docs/1798671118273.jpg` was given on 2027-01-02. That file does not exist in the
-workspace (`docs/1798671118273.jpg` is missing), in the repository, or in git history.
-Searches of the workspace, home directories, temp directories and repository found no logo
-file; the repository still has no `logo.png`, so the icons remain Flutter defaults and
-`flutter/assets/branding/app_logo.png` is not enabled. `prepare_app_icons.py --verify` passes.
-Required input: the original square PNG (preferably `logo.png`, 1024x1024 or larger, sRGB)
-placed in the workspace or committed to the branch. Then run:
+The logo image (navy tile, white graduation cap, white “E”, blue check mark) is present on
+the online `main` branch at `docs/1798671118273.jpg` (commit `051aacc0`, added 2027-01-02).
+It is a 2048×2048 RGB JPEG. It was decoded and converted to PNG without resizing, cropping
+or stretching, then processed with:
 
 ```sh
-python flutter/tool/prepare_app_icons.py --source logo.png --apply --verify
+python flutter/tool/prepare_app_icons.py --source /tmp/logo.png --apply --verify
 ```
+
+All platform icons (Windows `.ico`, Linux 512 px, macOS AppIcon set, Android mipmaps, iOS
+AppIcon set) were regenerated from this artwork, and `flutter/assets/branding/app_logo.png`
+(512 px) was generated. `--verify` reports `Icon assets and build references are complete.`
+The in-app asset is not declared in `pubspec.yaml` because no logo widget exists yet.
+Details are in `LOGO_INTEGRATION_REPORT.md`.
 
 ## Security and signing preparation
 
@@ -214,8 +215,8 @@ simulator integration test.
 - **Documentation consistency:** docs and reports were checked against the final workflows,
   scripts, patch and asset names. The patch-removal condition was corrected to refer to a
   Flutter release containing flutter/flutter#193142 (the fix is on master; no stable tag was
-  found). The logo path and the missing file are recorded in `LOGO_INTEGRATION_REPORT.md` and
-  this report.
+  found). The logo integration and generated assets are recorded in `LOGO_INTEGRATION_REPORT.md`
+  and this report.
 
 ## Human review checklist
 
@@ -244,10 +245,9 @@ simulator integration test.
 
 ## Exact owner actions
 
-1. **Logo:** put the original square PNG in the workspace, preferably `logo.png`,
-   1024x1024 or larger, sRGB. The supplied `/docs/1798671118273.jpg` path does not exist.
-   Run `python flutter/tool/prepare_app_icons.py --source logo.png --apply --verify`, enable
-   `flutter/assets/branding/app_logo.png` if the in-app asset is wanted, commit and verify.
+1. **Logo (done for app icons):** the owner-supplied `docs/1798671118273.jpg` on `main` was
+   applied to all app icons. Optional follow-up: add `assets/branding/app_logo.png` to
+   `pubspec.yaml` and add a logo widget if in-app branding is wanted.
 2. **Signing:** create the protected `release` environment in GitHub with required reviewers
    and these 20 secrets (names only, matching `release.yml` and `docs/SIGNING.md`):
    `WINDOWS_CERTIFICATE_PFX_BASE64`, `WINDOWS_CERTIFICATE_PASSWORD`,
@@ -272,15 +272,13 @@ simulator integration test.
 
 ## Remaining blockers before a stable release
 
-1. **Logo file:** add the original artwork to the workspace/repository, then run the icon
-   pipeline and enable the in-app logo asset.
-2. **Review and merge:** PR #4 and PR #5 have no reviews yet. Obtain review approval; do not
+1. **Review and merge:** PR #4 and PR #5 have no reviews yet. Obtain review approval; do not
    merge without it and do not push to `main`.
-3. **Signed release:** configure the protected `release` environment and the 20 credentials;
+2. **Signed release:** configure the protected `release` environment and the 20 credentials;
    run the signed workflow only after explicit approval. The stable release remains unpublished.
-4. **Physical devices and clean physical machines:** Android/iOS physical installation,
+3. **Physical devices and clean physical machines:** Android/iOS physical installation,
    file pickers, save/share and upgrades; manual clean-machine install and walkthrough for
    Windows, Linux and macOS; Windows VC++ runtime verification.
-5. **Store distribution:** upload signed Android AAB and iOS IPA, complete metadata and review.
-6. **Real PDF corpus:** validate with additional permitted real UNEC PDFs.
-7. **Security/legal:** external legal review of notices for store distribution.
+4. **Store distribution:** upload signed Android AAB and iOS IPA, complete metadata and review.
+5. **Real PDF corpus:** validate with additional permitted real UNEC PDFs.
+6. **Security/legal:** external legal review of notices for store distribution.

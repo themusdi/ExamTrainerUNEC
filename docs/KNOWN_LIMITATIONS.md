@@ -58,14 +58,12 @@ credentials. See [SIGNING.md](SIGNING.md) and [SECURITY.md](SECURITY.md).
 
 ## Application limitations and compatibility
 
-- **Application logo:** the repository still contains the default Flutter icon assets (Windows
-  `.ico`, Linux 512 px PNG, macOS AppIcon set, Android mipmap set, iOS AppIcon set). A logo
-  image was shown in the validation chat, but it was not available as a file in the workspace,
-  so it could not be processed without guessing its pixels. `flutter/tool/prepare_app_icons.py`
-  prepares every platform asset from a supplied PNG without cropping or stretching; run it with
-  `--source logo.png --apply` after adding the original artwork. In-app branding is prepared at
-  `flutter/assets/branding/app_logo.png` by the same script, but is not enabled until the real
-  file is provided.
+- **Application logo:** all platform icon assets (Windows `.ico`, Linux 512 px PNG, macOS
+  AppIcon set, Android mipmap set, iOS AppIcon set) were generated from the owner-supplied
+  `docs/1798671118273.jpg` on `main` with `flutter/tool/prepare_app_icons.py` on 2027-01-02;
+  `--verify` passes. The in-app candidate `flutter/assets/branding/app_logo.png` exists, but
+  the app has no logo widget and the asset is not declared in `pubspec.yaml`. Add the asset
+  line and a widget separately if in-app branding is wanted.
 - **PDF format detection:** the original `12.` + `•`/`√` layout is preserved. A legacy `•`-only
   PDF with no `√` is refused with a specific error; the old parser imported it with every answer
   marked wrong. The new profiles support check/cross marks, filled/empty circles or boxes,

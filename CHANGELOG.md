@@ -59,8 +59,11 @@ Security, CI/CD, signing, and release-engineering work. No stable `v3.0.0` relea
 - Added a cross-platform update checker for stable GitHub Releases with a manual Settings
   action, non-blocking daily startup check, semantic versioning, architecture-aware asset
   selection, release-page fallback and HTTPS-only links. No automatic installation.
-- Added icon preparation and verification tooling for all platforms; the owner-supplied logo is
-  still required (existing icons remain Flutter defaults).
+- Added icon preparation and verification tooling for all platforms.
+- Applied the owner-supplied logo (`docs/1798671118273.jpg` on `main`, 2048×2048 JPEG) to all
+  Windows, Linux, macOS, Android and iOS icons, and generated the 512 px in-app logo
+  candidate; `prepare_app_icons.py --verify` passes. The in-app asset is not declared in
+  `pubspec.yaml` because the app has no logo widget yet.
 - Updated Settings golden, tests, README, SECURITY and KNOWN_LIMITATIONS.
 
 ### Security fixes
