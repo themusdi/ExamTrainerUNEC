@@ -9,8 +9,27 @@ Security, CI/CD, signing, and release-engineering work. No stable `v3.0.0` relea
 
 - Added clean-install launch smokes to CI: system-wide Linux `.deb` install and AppImage
   runtime launch under Xvfb, Windows installed-app launch, and macOS copy-from-DMG launch.
-- Added an Android 15 emulator job (Home -> Settings integration workflow plus release APK
-  install and launch) and an iOS simulator job (integration workflow plus normal app launch).
+- Added an Android 15 emulator job (release APK install/launch plus Home -> Settings
+  integration workflow) and an iOS simulator job (build, install, launch and Home -> Settings
+  integration workflow through the Flutter test runner).
+- Fixed an Android release startup crash under AGP 9: R8 stripped the generated Room
+  `WorkDatabase_Impl` constructor that WorkManager reflects on through AndroidX Startup. Added
+  keep rules in `android/app/proguard-rules.pro` and referenced them from the release build
+  type. The release APK now stays resumed on the Android 15 emulator and the integration test
+  passes.
+- Fixed the phone-width Home -> Settings integration assertion: the phone app bar shows the
+  destination label, so the test checks the app name with `textContaining` against the welcome
+  heading.
+- Pinned the iOS simulator job to Xcode 26.3 with its matching iOS 26.2 simulator runtime.
+  Xcode 26.3 with the older iOS 18 runtime hung or failed to launch the app, and Xcode 16.4
+  cannot resolve `superwall-ios`, which requires Swift tools 6.2. Raised the boot and job
+  timeouts.
+- Worked around the Flutter 3.50 iOS simulator log-stream race (flutter/flutter#181771) in CI:
+  `tool/patch_flutter_ios_log_stream.py` applies the upstream flutter/flutter#193142 fix to
+  the installed Flutter tool and rebuilds its snapshot before the integration test. The job
+  stops and retries a launch that produces no test output for three minutes after
+  `Xcode build done`, and reboots the simulator before a retry. The Android integration step
+  retries an ADB/tool startup failure.
 - Made the macOS DMG universal: release builds are checked slice-by-slice for `x86_64` and
   `arm64`, the asset is named `-macos-universal.dmg`, and the update checker offers an explicit
   `universal` asset to Intel and Apple Silicon only.

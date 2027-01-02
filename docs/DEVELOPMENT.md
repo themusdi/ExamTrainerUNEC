@@ -111,8 +111,13 @@ Launch smoke tests:
   (mount, copy out like an Applications install, launch, and confirm it stays running).
 - Windows: CI installs the Inno Setup package silently and starts the installed executable.
 - Android/iOS: `flutter.yml` runs the Home -> Settings integration test plus a release APK
-  launch on an Android emulator, and the integration test plus normal app launch on an iOS
-  simulator. These are emulator/simulator checks, not physical-device tests.
+  launch on an Android emulator, and the Home -> Settings integration test on an iOS simulator.
+  The iOS job uses Xcode 26.3 with the matching iOS 26.2 simulator runtime. Its integration
+  step applies the upstream flutter/flutter#193142 tool patch
+  (`tool/patch_flutter_ios_log_stream.py`) for the Flutter 3.50 simulator log-stream race,
+  then builds, installs and launches the debug app through the Flutter test runner. A
+  standalone `simctl launch` of a debug build exits without a debugger connection. These are
+  emulator/simulator checks, not physical-device tests.
 
 Verification helpers:
 

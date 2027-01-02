@@ -39,12 +39,19 @@ credentials. See [SIGNING.md](SIGNING.md) and [SECURITY.md](SECURITY.md).
   were not performed. The signed release workflow builds APK and AAB with the production
   keystore and pins `ANDROID_CERT_SHA256`; environment secrets are required, and it has not run
   yet.
-- **iOS:** validation builds produce only an unsigned zip. CI builds a simulator app, installs
-  and launches it on an available iPhone simulator, and runs the Home -> Settings integration
-  workflow on the simulator. No physical-device test was performed. The release workflow
-  archives and exports a signed IPA using an Apple Distribution certificate and provisioning
-  profile, but it needs owner credentials and has not run yet. App Store Connect upload remains
-  an owner action.
+- **iOS:** validation builds produce only an unsigned zip. CI uses Xcode 26.3 with the
+  matching iOS 26.2 simulator runtime and runs the Home -> Settings integration workflow,
+  which builds, installs and launches the debug app through the Flutter test runner. A
+  standalone `simctl launch` of a debug build exits without a debugger/VM-service connection,
+  so that is not used as a pass criterion. Xcode 16.4 cannot build the app because
+  `superwall-ios` requires Swift tools 6.2, and Xcode 26.3 with the older iOS 18 runtime hung
+  or failed to launch the app. The CI job also applies the upstream flutter/flutter#193142
+  fix to the Flutter 3.50 tool because it can miss the Dart VM Service line on the simulator
+  log stream (flutter/flutter#181771); remove `tool/patch_flutter_ios_log_stream.py` and its
+  CI step when the project moves to Flutter 3.52 or newer. No physical-device test was
+  performed. The release workflow archives and exports a signed IPA using an Apple
+  Distribution certificate and provisioning profile, but it needs owner credentials and has
+  not run yet. App Store Connect upload remains an owner action.
 
 ## Application limitations and compatibility
 
