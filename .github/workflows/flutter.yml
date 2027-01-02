@@ -438,33 +438,117 @@ jobs:
           xcrun simctl list devices booted
       - name: Build, install and run the integration workflow on simulator
         shell: bash
-        timeout-minutes: 50
+        timeout-minutes: 55
         run: |
           set -Eeuo pipefail
           # The Flutter tool builds the simulator test app, installs it, launches
           # it with a debugger/VM-service connection, and runs Home -> Settings.
           # A standalone simctl launch of a debug build exits without that link.
-          IOS_LOG="$RUNNER_TEMP/ios_integration.log"
-          python3 - "$IOS_LOG" <<'PY'
-          import os, subprocess, sys, urllib.parse
-          log_path = sys.argv[1]
-          rc = 1
-          try:
-              with open(log_path, 'wb') as out:
-                  rc = subprocess.run(
-                      ['flutter', 'test', 'integration_test/app_test.dart', '-d', os.environ['IOS_SIM_UDID']],
-                      stdout=out, stderr=subprocess.STDOUT, timeout=2400,
-                  ).returncode
-          except subprocess.TimeoutExpired:
-              print('::error title=iOS simulator integration::flutter test timed out after 40 minutes')
-              rc = 1
-          text = open(log_path, errors='replace').read()
-          print(text[-6000:])
-          if rc != 0:
+          # Flutter 3.50 can miss the Dart VM Service line in the simulator log
+          # stream and wait forever (flutter/flutter#181771, fixed in 3.52 beta).
+          # Detect 3 quiet minutes after "Xcode build done", stop the stuck tool
+          # and retry the cached build, up to three attempts.
+          python3 - <<'PY'
+          import os, select, signal, subprocess, sys, time, urllib.parse
+
+          def stop_group(p):
+              try:
+                  os.killpg(os.getpgid(p.pid), signal.SIGTERM)
+              except ProcessLookupError:
+                  return
+              try:
+                  p.wait(timeout=10)
+              except subprocess.TimeoutExpired:
+                  try:
+                      os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+                  except ProcessLookupError:
+                      pass
+                  p.wait(timeout=10)
+
+          logs = []
+          success = False
+          last_hang = False
+          for attempt in range(1, 4):
+              log_path = os.path.join(os.environ['RUNNER_TEMP'], f'ios_integration_attempt{attempt}.log')
+              logs.append(log_path)
+              cmd = [
+                  'flutter', 'test', '--reporter', 'expanded', '--timeout', '5m',
+                  'integration_test/app_test.dart', '-d', os.environ['IOS_SIM_UDID'],
+              ]
+              print(f'=== iOS simulator integration attempt {attempt} ===', flush=True)
+              p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+              fd = p.stdout.fileno()
+              tail = ''
+              start = time.time()
+              last_output = start
+              build_done = False
+              hang = False
+              with open(log_path, 'wb') as log:
+                  while True:
+                      ready, _, _ = select.select([fd], [], [], 1.0)
+                      if ready:
+                          chunk = os.read(fd, 4096)
+                          if not chunk:
+                              try:
+                                  p.wait(timeout=10)
+                              except subprocess.TimeoutExpired:
+                                  pass
+                              break
+                          log.write(chunk)
+                          log.flush()
+                          decoded = chunk.decode(errors='replace')
+                          tail = (tail + decoded)[-12000:]
+                          sys.stdout.write(decoded)
+                          sys.stdout.flush()
+                          last_output = time.time()
+                          if 'Xcode build done.' in tail:
+                              build_done = True
+                          continue
+                      if p.poll() is not None:
+                          while True:
+                              ready, _, _ = select.select([fd], [], [], 0.2)
+                              if not ready:
+                                  break
+                              chunk = os.read(fd, 65536)
+                              if not chunk:
+                                  break
+                              log.write(chunk)
+                              log.flush()
+                              decoded = chunk.decode(errors='replace')
+                              tail = (tail + decoded)[-12000:]
+                              sys.stdout.write(decoded)
+                              sys.stdout.flush()
+                          break
+                      now = time.time()
+                      if build_done and now - last_output > 180:
+                          hang = True
+                          print('::warning title=iOS simulator integration::No output 3 minutes after Xcode build done; stopping this attempt and retrying', flush=True)
+                          break
+                      if now - start > 1500:
+                          print('::warning title=iOS simulator integration::Attempt exceeded 25 minutes; stopping this attempt', flush=True)
+                          break
+              if p.poll() is None:
+                  stop_group(p)
+              rc = p.wait()
+              if rc == 0:
+                  success = True
+                  break
+              print(f'Attempt {attempt} failed with exit code {rc}.', flush=True)
+              subprocess.run(['xcrun', 'simctl', 'terminate', os.environ['IOS_SIM_UDID'], 'com.examtrainer.examtrainer'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+              last_hang = hang
+              if hang and attempt < 3:
+                  time.sleep(5)
+                  continue
+              break
+          if not success:
+              text = open(logs[-1], errors='replace').read() if logs else ''
               lines = [l.strip() for l in text.splitlines() if l.strip()]
               keys = ('EXCEPTION', 'Exception', 'Expected:', 'Actual:', 'Which:', 'timed out', 'Timeout', 'Test failed', 'Error', 'pumpAndSettle', 'RenderFlex', 'overflow', 'assertion', 'Failed to', 'error:')
               hits = [l for l in lines if any(k in l for k in keys)]
-              msg = ' | '.join(hits[:18]) if hits else ' | '.join(lines[-18:])
+              msg = ' | '.join(hits[-18:]) if hits else ' | '.join(lines[-18:])
+              if last_hang:
+                  msg = 'No test output 3 minutes after Xcode build done (Dart VM Service discovery race). ' + msg
               print('::error title=iOS simulator integration::Home -> Settings integration test failed: ' + urllib.parse.quote(msg[:1800], safe=' '))
-          sys.exit(rc)
+              sys.exit(1)
+          print('iOS simulator integration workflow passed.')
           PY
