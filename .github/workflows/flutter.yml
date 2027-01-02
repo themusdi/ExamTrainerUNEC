@@ -414,10 +414,16 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - name: Select latest Xcode
+      - name: Select Xcode matching the iOS 18 simulator runtime
         run: |
           ls -d /Applications/Xcode*.app
-          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          # Xcode 16.4 is the runner default and matches the installed iOS 18.5
+          # simulator runtime; newer Xcode versions ship the iOS 26 runtime.
+          if [ -d /Applications/Xcode_16.4.app ]; then
+            XCODE_APP=/Applications/Xcode_16.4.app
+          else
+            XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          fi
           sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
       - name: Install Dart dependencies
@@ -548,7 +554,13 @@ jobs:
               subprocess.run(['xcrun', 'simctl', 'terminate', os.environ['IOS_SIM_UDID'], 'com.examtrainer.examtrainer'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
               last_hang = hang
               if hang and attempt < 3:
+                  # A hung launch can leave SpringBoard/CoreSimulator stuck; reboot
+                  # the simulator before retrying.
+                  udid = os.environ['IOS_SIM_UDID']
+                  subprocess.run(['xcrun', 'simctl', 'shutdown', udid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
                   time.sleep(5)
+                  subprocess.run(['xcrun', 'simctl', 'boot', udid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+                  subprocess.run(['xcrun', 'simctl', 'bootstatus', udid, '-b'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
                   continue
               break
           if not success:
