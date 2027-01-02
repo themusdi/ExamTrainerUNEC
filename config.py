@@ -5,7 +5,7 @@ from pathlib import Path
 
 APP_NAME = 'Exam Trainer'
 APP_VERSION = '3.0.0'
-PARSER_VERSION = 1            # bump when PDF parsing changes -> invalidates the parse cache
+PARSER_VERSION = 2            # bump when PDF parsing changes -> invalidates the parse cache
 
 ROOT = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
 LEGACY_CONFIG = Path.home() / '.exam_trainer.json'      # settings file of Exam Trainer 1.x

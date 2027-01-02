@@ -25,7 +25,7 @@ listed with a `SHA256SUMS.txt` file.
 | Linux x64 | `exam-trainer-3.0.0-rc1-linux-x86_64.AppImage` | Make it executable, then double-click or run it. Needs FUSE; otherwise use `--appimage-extract-and-run`. |
 | Linux x64 (Debian/Ubuntu) | `exam-trainer_3.0.0-rc1_amd64.deb` | Install with `sudo apt install ./exam-trainer_3.0.0-rc1_amd64.deb`, then open **Exam Trainer** from the application menu. |
 | macOS 12+ | `exam-trainer-3.0.0-rc1-macos.dmg` | Open the DMG and drag **Exam Trainer** to **Applications**. The testing build is unsigned and not notarized. |
-| Android 7.0+ | `exam-trainer-3.0.0-rc1-android.apk` | Open the APK on the device or install with `adb install -r exam-trainer-3.0.0-rc1-android.apk`. |
+| Android 8.0+ | `exam-trainer-3.0.0-rc1-android.apk` | Open the APK on the device or install with `adb install -r exam-trainer-3.0.0-rc1-android.apk`. |
 | iOS (developer artifact) | `exam-trainer-3.0.0-rc1-ios-unsigned.zip` | **Not installable on a device.** It is an unsigned build artifact for inspection and signing preparation. |
 
 Full instructions, checksum checks, update and uninstall details are in
@@ -45,8 +45,16 @@ Security, signing, and release details are in [docs/SECURITY.md](docs/SECURITY.m
 - **Exports:** PDF report, CSV, JSON and clipboard text.
 - **Safety:** SQLite database with numbered migrations and automatic backups before migrations;
   running-exam autosave and resume; removing a PDF from the library does not delete the file.
-- **PDF format:** each question starts with its number; variants start with `•` (wrong) or `√`
-  (correct). Pictures and formulas are supported. Press **F1** in the application for the guide.
+- **PDF format:** the original layout (question numbers such as `12.`, variants with `•` and
+  `√`) is unchanged. A legacy PDF with only `•` options and no `√` is rejected with a clear
+  error instead of an empty answer key. Additional layouts are detected from evidence: check
+  marks, filled/empty circles or boxes, cross marks, letter labels with marks, and clearly
+  separated columns. Unrecognised or ambiguous layouts show a clear error instead of a guessed
+  answer key. Pictures and formulas are supported. Press **F1** in the application for the guide.
+- **Updates:** a manual *Check for updates* action in Settings and an optional background check
+  (once per day) compare the current version with stable GitHub Releases only. The app shows
+  release notes and a download link only when the release asset matches the platform and
+  architecture; otherwise it opens the release page. It never installs updates automatically.
 
 ## Your data
 
@@ -90,11 +98,14 @@ in a `data` folder beside the executable.
 
 | Platform | Installer/package built | Automated CI checks | Runtime/device verification |
 |---|---|---|---|
-| Windows x64 | Inno Setup `.exe` | Build, packaging, silent install/update/uninstall and data-preservation smoke | GUI runtime not verified on a real Windows desktop in CI |
-| Linux x64 | AppImage and `.deb` | Build, package content/desktop-entry checks, launch smoke under Xvfb | Full manual GUI walkthrough not repeated on every package; see checklist |
-| macOS | `.dmg` | Build, DMG mount/content checks, framework and notice checks; signed release path adds codesign/notarization/stapling checks (not yet run with credentials) | Not launched on a real Mac in CI; published RC1 is unsigned and not notarized |
-| Android | `.apk` (validation), `.apk` + `.aab` (signed release) | Build, native library/notice checks, certificate check; signed path pins certificate SHA-256 (not yet run with credentials) | Not installed on a physical device |
-| iOS | Unsigned `.zip` (validation), signed `.ipa` (release) | Unsigned build checks; signed path verifies codesign/profile/team (not yet run with credentials) | Not run on a physical device; TestFlight/App Store upload is an owner action |
+| Windows x64 | Inno Setup `.exe` | Build, packaging, silent install/reinstall/uninstall, data preservation, installed app launch (CI runner) | CI runner launch verified; physical Windows desktop and clean-machine VC++ runtime still need manual checks |
+| Linux x64 | AppImage and `.deb` | Build, package content/desktop-entry checks, extracted smoke, system-wide `.deb` install and launch, AppImage extract-and-run launch under Xvfb | CI runner launch verified; clean-distro GUI, Wayland, GPU and native file-picker checks remain limited |
+| macOS Universal (`x86_64` + `arm64`) | `.dmg` | Build universal, every Mach-O slice check, DMG mount/content checks, framework/notice checks, copy-from-DMG launch smoke; signed release path adds codesign/notarization/stapling (not yet run with credentials) | CI runner launch verified; physical Mac manual review and signed/notarized run not done; published RC1 is Intel-only, unsigned and not notarized |
+| Android 8.0+ | `.apk` (validation), `.apk` + `.aab` (signed release) | Build, native library/notice checks, certificate check, emulator Home -> Settings workflow and release APK install/launch; signed path pins certificate SHA-256 (not yet run with credentials) | Emulator verified in CI; physical device not tested |
+| iOS 15+ | Unsigned `.zip` (validation), signed `.ipa` (release) | Unsigned build checks and simulator integration workflow (build, install, launch and Home -> Settings through the Flutter test runner); signed path verifies codesign/profile/team (not yet run with credentials) | Simulator integration workflow verified in CI; physical device and TestFlight/App Store upload are owner actions |
+
+CI runner, emulator and simulator checks do not replace physical-device testing or a manual
+clean-machine walkthrough on each operating system.
 
 See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for the remaining owner actions and
 stable-release criteria.

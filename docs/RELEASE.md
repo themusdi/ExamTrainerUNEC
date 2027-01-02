@@ -61,7 +61,7 @@ Stable version `3.0.0` produces:
 - `exam-trainer-3.0.0-windows-x64-setup.exe`
 - `exam-trainer-3.0.0-linux-x86_64.AppImage`
 - `exam-trainer_3.0.0_amd64.deb`
-- `exam-trainer-3.0.0-macos.dmg`
+- `exam-trainer-3.0.0-macos-universal.dmg`
 - `exam-trainer-3.0.0-android.apk`
 - `exam-trainer-3.0.0-android.aab`
 - `exam-trainer-3.0.0-ios.ipa`
@@ -75,11 +75,11 @@ the validated tag version.
 The release workflow verifies before publishing:
 
 - native libraries, PDFium notices, and platform bundle contents;
-- Linux package contents and launch smoke under Xvfb;
+- Linux package contents, system-wide `.deb` install and launch smoke under Xvfb;
 - Windows Authenticode signatures (application, DLLs, installer, uninstaller), pinning the
   signer certificate SHA-256;
-- macOS Developer ID signature, Hardened Runtime, notarization, stapling, and Gatekeeper
-  assessment;
+- macOS universal architecture (`x86_64` and `arm64` in every Mach-O), Developer ID signature,
+  Hardened Runtime, notarization, stapling, and Gatekeeper assessment;
 - Android APK and AAB signatures and signer certificate SHA-256 pin;
 - iOS IPA signature, profile team, and distribution entitlements;
 - `sha256sum --check SHA256SUMS.txt`;
@@ -133,7 +133,8 @@ Timestamps show queueing and cancellation rather than app startup:
 - release run `52534545742`: macOS job created `13:54:11Z`, started `13:54:23Z`; macOS build took
   about 4 min 01 s, DMG 16 s, publish 45 s.
 
-The app startup path initializes local paths, SQLite, settings, and automatic backup, then starts
-the UI. It performs no network calls; PDFium loads lazily. No evidence of a one-hour application
+The desktop startup path initializes local paths, SQLite, settings, and automatic backup, then
+starts the UI. It performs no network calls; PDFium loads lazily. On iOS and Android, the
+Superwall SDK starts network requests after configuration. No evidence of a one-hour application
 startup delay was found. If it recurs on a real Mac, capture the startup timeline with Console or
 Activity Monitor and the exact DMG/version before changing code.

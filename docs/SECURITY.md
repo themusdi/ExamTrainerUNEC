@@ -14,8 +14,16 @@ Exam Trainer is a local-first study application. The shipped Flutter application
 - writes exports (PDF, CSV, JSON) only to paths chosen by the user or to the app's documents
   folder when a platform save dialog is unavailable;
 - has no analytics, telemetry, advertising, remote logging, or cloud sync;
-- does not request the Android `INTERNET` permission in the main manifest (debug/profile
-  manifests retain it only for Flutter development tooling);
+- performs outbound HTTPS requests only when the user checks for updates or for the
+  once-per-day background update check: the request goes to the fixed public GitHub Releases
+  endpoint `api.github.com/repos/themusdi/ExamTrainerUNEC/releases`, sends no account, token or
+  personal data, and is ignored by the UI if it fails. Opening a download or release page uses
+  the system browser through `url_launcher` and accepts only HTTPS links. PDF parsing, studying
+  and exports never use the network;
+- requests the Android `INTERNET` permission for the mobile Superwall SDK and the update
+  checker; the app remains local-first and has no analytics, telemetry, advertising, remote
+  logging, or cloud sync of its own. Debug/profile manifests retain the permission for Flutter
+  tooling;
 - keeps user data in the per-user folders documented in [INSTALL.md](INSTALL.md). Uninstallers
   and package removal do not delete user data.
 
@@ -27,7 +35,8 @@ Flutter installers.
 | Area | Controls |
 |---|---|
 | File handling | PDF import copies mobile-selected files into app-private storage by SHA-256 content name; parser caches use only a strictly validated 64-character hex SHA-256 digest; export fallback names are reduced to one safe path component and Windows reserved names are prefixed; JSON exports write a temporary file and rename it. |
-| PDF parsing | The PDF header is checked before parsing; corrupt caches are ignored and rebuilt; PDFium is a pinned bundled native library; parse cache files are validated structurally before use. |
+| PDF parsing | The PDF header is checked before parsing; corrupt caches are ignored and rebuilt; PDFium is a pinned bundled native library; parse cache files are validated structurally before use. Format detection is local and evidence-based: it never guesses an answer key, and ambiguous or unsupported layouts raise a clear error. |
+| Update checker | Fixed GitHub Releases endpoint with an 8-second timeout, a 2 MiB streaming response cap, strict SemVer filtering that ignores drafts and prereleases, strict desktop architecture matching, strict HTTPS release/asset URLs, no credentials or GitHub token, no automatic download or file replacement, and at most one automatic check per 24 hours. |
 | CSV export | Text cells that begin with a formula trigger (`=`, `+`, `-`, `@`) or with leading tab/CR, including after leading spaces, are prefixed with an apostrophe in both the Flutter and Python exporters. |
 | Database | All user values are parameterized; dynamic column names come from fixed allowlists (`database.py`) or the static `revision.SOURCES` table; databases use transactions, foreign keys, busy timeout, numbered migrations, and an automatic backup before migration. |
 | Input and paths | Imported names are trimmed and length-limited in the data layer; save dialogs receive a sanitized suggested filename; open-folder actions pass path arguments as a list, without a shell. |
@@ -112,14 +121,16 @@ Flutter installers.
   production, and Linux GPG credentials are not present in this repository or environment.
   The signed release workflow has not executed with real credentials. No signature is fabricated,
   and `v3.0.0-rc1` remains unchanged and unsigned/test-signed as originally published.
-- **Platform runtime verification.** CI builds and packaging checks pass on free runners, but
-  physical Android/iOS devices, clean-machine Windows/macOS GUI behavior, store review, and the
+- **Platform runtime verification.** CI runs desktop install/launch smokes and Android/iOS
+  emulator/simulator workflows on free runners, but physical Android/iOS devices, manual
+  clean-machine Windows/macOS GUI behavior, store review, and the
   broader real PDF corpus still need owner testing. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 - **macOS one-hour delay report.** Available CI timestamps show queueing and a cancelled
   pull-request job (a macOS job waited about 5 minutes in queue; another sat 15 minutes without
-  steps before cancellation), while actual macOS build steps took about 4 minutes. The app
-  startup path performs no network calls and PDFium loads lazily. No evidence of a one-hour
-  application startup delay was found; a real Mac trace is still needed if it recurs.
+  steps before cancellation), while actual macOS build steps took about 4 minutes. The desktop
+  startup path performs no network calls and PDFium loads lazily. On iOS and Android the
+  Superwall SDK contacts Superwall after configuration. No evidence of a one-hour application
+  startup delay was found; a real Mac trace is still needed if it recurs.
 
 ## Security testing commands
 

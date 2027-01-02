@@ -14,6 +14,7 @@ import exam_stats
 import export
 import pdf_parser
 import revision
+from config import PARSER_VERSION
 from database import Database
 from exam_engine import ExamConfig, Session, build_pool, retry_config
 from library import Library, describe_report
@@ -87,7 +88,7 @@ class TestParsing(Base):
 
     def test_cache_path_rejects_non_sha256(self):
         good = 'a' * 64
-        self.assertEqual(pdf_parser._cache_path(self.tmp, good).name, f'{good}.v1.json.gz')
+        self.assertEqual(pdf_parser._cache_path(self.tmp, good).name, f'{good}.v{PARSER_VERSION}.json.gz')
         for bad in ('abc', '../evil', 'a' * 63, 'g' * 64, ''):
             with self.assertRaises(ValueError):
                 pdf_parser._cache_path(self.tmp, bad)

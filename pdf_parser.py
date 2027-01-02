@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 from config import PARSER_VERSION
+import pdf_format
 
 
 class PDFLoadError(Exception):
@@ -227,6 +228,64 @@ def _write_cache(p, qs):
             pass
 
 
+def _has_legacy_layout(items):
+    """True when the item stream uses only the original ``•``/``√`` markers."""
+    markers = set()
+    other = set()
+    for it in items:
+        if it['k'] != 't' or it['x0'] >= 45:
+            continue
+        ch = it['text'][:1]
+        if ch in pdf_format.LEGACY_MARKS:
+            markers.add(ch)
+        elif ch in pdf_format.ALL_MARKERS:
+            other.add(ch)
+    return bool(markers) and not other
+
+
+def parse_questions(items):
+    """Detect the exam layout and return ``(questions, profile_info)``.
+
+    The original ``•``/``√`` layout keeps the verbatim legacy parser and its
+    exact output. Other layouts go through the evidence-based profiles in
+    :mod:`pdf_format`. Layouts that cannot be interpreted with confidence raise
+    :class:`PDFLoadError` with an actionable message; questions are never
+    returned with an uncertain answer key.
+    """
+    if _has_legacy_layout(items):
+        qs = group_questions(items)
+        has_options = any(q['opts'] for q in qs)
+        has_correct = any(o['correct'] for q in qs for o in q['opts'])
+        if has_options and not has_correct:
+            raise PDFLoadError(pdf_format.legacy_no_correct_error().message)
+        return qs, {'profile': 'legacy'}
+    try:
+        result = pdf_format.detect_and_group(items)
+    except pdf_format.FormatError as e:
+        raise PDFLoadError(e.message) from e
+    if result is not None:
+        return result
+    qs = group_questions(items)
+    has_options = any(q['opts'] for q in qs)
+    has_correct = any(o['correct'] for q in qs for o in q['opts'])
+    if has_options and not has_correct:
+        raise PDFLoadError(pdf_format.recognition_error().message)
+    # Distinguish an unrecognised numbered layout from a file with no
+    # questions at all (the latter keeps the original friendly message).
+    has_numbered_lines = any(
+        it['k'] == 't' and any(
+            style.match(it['text'].strip())
+            for _, style in pdf_format.QUESTION_STYLES
+        )
+        for it in items
+    )
+    if not qs and has_numbered_lines:
+        raise PDFLoadError(pdf_format.recognition_error().message)
+    if qs and not has_options:
+        raise PDFLoadError(pdf_format.recognition_error().message)
+    return qs, {'profile': 'legacy'}
+
+
 def load_questions(path, sha, cache_dir, progress=None, use_cache=True):
     """Parse a PDF (or load the cached parse of exactly this file content). progress(done, total)."""
     cp = _cache_path(cache_dir, sha)
@@ -255,7 +314,7 @@ def load_questions(path, sha, cache_dir, progress=None, use_cache=True):
     except Exception as e:
         raise PDFLoadError('The PDF could not be read - it may be damaged, encrypted or unsupported '
                            f'({type(e).__name__}).') from e
-    qs = group_questions(items)
+    qs, _profile = parse_questions(items)
     if not qs:
         raise PDFLoadError('No questions were found in this PDF.\n\nQuestions must start with a number '
                            '("12. text") and every variant with  \u2022  (wrong) or  \u221a  (correct).')

@@ -24,6 +24,8 @@ Direct dependencies from `flutter/pubspec.yaml`:
 | `file_selector` | 1.1.0 | BSD-3-Clause | The Flutter Authors |
 | `window_manager` | 0.5.1 | MIT | LiJianying |
 | `screen_retriever` | 0.2.2 | MIT | LiJianying |
+| `superwallkit_flutter` | 2.10.0 | MIT | Nest22 / Superwall |
+| `app_links` | 7.2.2 | Apache-2.0 | Llfbandit and contributors |
 
 Transitive runtime packages (for example `sqlparser`, `sqlite3` platform packages, `pdf`
 dependencies, `file_selector_*` platform packages, `window_manager`/`screen_retriever` platform

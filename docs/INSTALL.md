@@ -128,7 +128,7 @@ notarized and stapled by the release workflow; see [SIGNING.md](SIGNING.md).
 To remove the app, drag it to the Trash. Your data in
 `~/Library/Application Support/ExamTrainer` (or the legacy `~/.local/share/ExamTrainer`) is kept.
 
-## Android 7.0 or newer
+## Android 8.0 or newer
 
 Package: `exam-trainer-3.0.0-rc1-android.apk`
 
@@ -139,7 +139,7 @@ adb install -r exam-trainer-3.0.0-rc1-android.apk
 ```
 
 Use the actual filename `exam-trainer-3.0.0-rc1-android.apk`, or open the file on the device and
-allow installation from that file manager. Minimum Android version: Android 7.0 (API 24).
+allow installation from that file manager. Minimum Android version: Android 8.0 (API 26).
 Architectures included: `arm64-v8a`, `armeabi-v7a`, `x86_64`.
 
 **Signing notice (published RC1):** this APK is signed with an ephemeral CI test key, not a

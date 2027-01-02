@@ -13,6 +13,7 @@ import '../data/database.dart';
 import '../data/models/exam_models.dart';
 import '../services/platform_service.dart';
 import '../services/settings_service.dart';
+import '../services/update_service.dart';
 
 class SettingsController extends ChangeNotifier {
   SettingsController({required this.state, PlatformService? platformService})
@@ -163,4 +164,25 @@ class SettingsController extends ChangeNotifier {
       _setStatus('Clear failed: $e', error: true);
     }
   }
+
+  // ---------------------------------------------------------------- updates
+  UpdateCheckResult? get updateResult => state.latestUpdate;
+  String get currentVersion => state.updates.currentVersion.toString();
+  bool get checkingUpdates => _checkingUpdates;
+  bool _checkingUpdates = false;
+
+  /// Manual "Check for updates" action. Never throws.
+  Future<UpdateCheckResult?> checkForUpdates() async {
+    if (_checkingUpdates) return state.latestUpdate;
+    _checkingUpdates = true;
+    _notify();
+    try {
+      return await state.checkForUpdates(manual: true);
+    } finally {
+      _checkingUpdates = false;
+      _notify();
+    }
+  }
+
+  Future<bool> openUpdateUrl(String url) => state.updates.openUrl(url);
 }

@@ -9,6 +9,7 @@ __pycache__/
 /portable.flag
 .env
 .env.*
+superwall.env
 *.jks
 *.keystore
 *.p12

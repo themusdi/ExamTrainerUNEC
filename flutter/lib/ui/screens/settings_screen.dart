@@ -71,6 +71,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _openUpdateUrl(String url) async {
+    final controller = _controller;
+    if (controller == null) return;
+    final ok = await controller.openUpdateUrl(url);
+    if (ok || !mounted) return;
+    await showAppMessageDialog(
+      context,
+      title: AppStrings.settingsUpdates,
+      message: '${AppStrings.settingsOpenDownloadFailed}\n\n$url',
+    );
+  }
+
   Future<void> _clearHistory() async {
     final controller = _controller;
     if (controller == null) return;
@@ -393,7 +405,109 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        _updatesCard(context, theme, colors, controller),
       ],
+    );
+  }
+
+  Widget _updatesCard(
+    BuildContext context,
+    ThemeData theme,
+    AppColors colors,
+    SettingsController controller,
+  ) {
+    final result = controller.updateResult;
+    return AppCard(
+      key: const ValueKey('settings-updates-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(AppStrings.settingsUpdates, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(
+            AppStrings.settingsCurrentVersion(controller.currentVersion),
+            key: const ValueKey('settings-current-version'),
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            AppStrings.settingsUpdatesPrivacy,
+            style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
+            softWrap: true,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                key: const ValueKey('settings-check-updates'),
+                onPressed: controller.checkingUpdates
+                    ? null
+                    : () => unawaited(controller.checkForUpdates()),
+                child: Text(
+                  controller.checkingUpdates
+                      ? AppStrings.settingsCheckingUpdates
+                      : AppStrings.settingsCheckUpdates,
+                ),
+              ),
+            ],
+          ),
+          if (result != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              result.statusText,
+              key: const ValueKey('settings-update-status'),
+              softWrap: true,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: result.isError ? colors.badb : colors.okb,
+              ),
+            ),
+            if (result.updateAvailable && result.release != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                AppStrings.settingsAvailableVersion(
+                  result.latestVersion!.toString(),
+                ),
+                key: const ValueKey('settings-available-version'),
+                style: theme.textTheme.bodyMedium,
+              ),
+              if (result.release!.notes.trim().isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  AppStrings.settingsReleaseNotes,
+                  style: theme.textTheme.labelLarge,
+                ),
+                const SizedBox(height: 4),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 180),
+                  child: SingleChildScrollView(
+                    child: SelectableText(
+                      result.release!.notes.trim(),
+                      key: const ValueKey('settings-update-notes'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 4),
+              Text(
+                result.downloadHint,
+                style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
+                softWrap: true,
+              ),
+              if (result.downloadUrl != null)
+                OutlinedButton(
+                  key: const ValueKey('settings-open-update'),
+                  onPressed: () =>
+                      unawaited(_openUpdateUrl(result.downloadUrl!)),
+                  child: const Text(AppStrings.settingsOpenDownload),
+                ),
+            ],
+          ],
+        ],
+      ),
     );
   }
 

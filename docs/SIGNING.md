@@ -150,7 +150,7 @@ for the release assets through `actions/attest-build-provenance` (free for publi
 sha256sum -c SHA256SUMS.txt
 gpg --import exam-trainer-release-signing-key.asc
 gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
-gh attestation verify exam-trainer-<version>-macos.dmg --repo themusdi/ExamTrainerUNEC
+gh attestation verify exam-trainer-<version>-macos-universal.dmg --repo themusdi/ExamTrainerUNEC
 
 # Windows
 Get-AuthenticodeSignature .\exam-trainer-<version>-windows-x64-setup.exe | Format-List *
@@ -159,7 +159,7 @@ signtool verify /pa /all /v .\exam-trainer-<version>-windows-x64-setup.exe
 # macOS
 codesign --verify --deep --strict --verbose=2 "/Applications/Exam Trainer.app"
 spctl --assess --type execute --verbose=4 "/Applications/Exam Trainer.app"
-xcrun stapler validate exam-trainer-<version>-macos.dmg
+xcrun stapler validate exam-trainer-<version>-macos-universal.dmg
 
 # Android
 apksigner verify --print-certs exam-trainer-<version>-android.apk

@@ -35,7 +35,8 @@ if (System.getenv("REQUIRE_RELEASE_SIGNING") == "1" && !hasReleaseSigning) {
 
 android {
     namespace = "com.examtrainer.examtrainer"
-    compileSdk = flutter.compileSdkVersion
+    // Superwall requires compileSdk 35 or newer (Flutter defaults to 36).
+    compileSdk = maxOf(flutter.compileSdkVersion, 35)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -48,7 +49,8 @@ android {
         applicationId = "com.examtrainer.examtrainer"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Superwall requires Android 8.0 (API 26) or newer.
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -71,6 +73,11 @@ android {
 
     buildTypes {
         release {
+            // Keep Room and WorkManager reflective constructors under AGP 9 R8.
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             // Use the upload/release keystore when configured. Without one,
             // CI verification builds are debug-signed and are NOT publishable.
             signingConfig = if (hasReleaseSigning) {

@@ -19,6 +19,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/config.dart';
 import '../core/result.dart';
+import 'pdf_format.dart';
 import 'pdf_models.dart';
 import 'pdf_parser.dart';
 import 'pdfium_engine.dart';
@@ -317,7 +318,12 @@ List<PdfQuestion> loadQuestions(
   }
 
   final items = collectItems(extraction);
-  final questions = groupQuestions(items);
+  List<PdfQuestion> questions;
+  try {
+    questions = parseQuestions(items).questions;
+  } on PdfFormatException catch (e) {
+    throw PdfLoadError(e.message);
+  }
   if (questions.isEmpty) {
     throw const PdfLoadError(noQuestionsMessage);
   }

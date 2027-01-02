@@ -9,6 +9,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import 'pdf_format.dart';
 import 'pdf_models.dart';
 import 'pdf_text_layout.dart';
 
@@ -499,4 +500,62 @@ String fingerprint(PdfQuestion q) {
       '${_itemsSig(q.stem)}##${q.opts.map((o) => _itemsSig(o.items)).join('##')}';
   final digest = sha1.convert(utf8.encode(sig));
   return digest.toString().substring(0, 16);
+}
+
+bool _hasLegacyLayout(List<PdfItem> items) {
+  final markers = <String>{};
+  final other = <String>{};
+  for (final it in items) {
+    if (it is! PdfTextItem || it.x0 >= 45) continue;
+    final ch = firstChar(it.text);
+    if (legacyMarks.contains(ch)) {
+      markers.add(ch);
+    } else if (allMarkers.contains(ch)) {
+      other.add(ch);
+    }
+  }
+  return markers.isNotEmpty && other.isEmpty;
+}
+
+/// Detects the exam layout and returns `(questions, profile)`.
+///
+/// The original `•`/`√` layout keeps the verbatim legacy parser and its exact
+/// output. Other layouts use the evidence-based profiles in `pdf_format.dart`.
+/// Layouts that cannot be interpreted with confidence throw
+/// [PdfFormatException]; questions are never returned with an uncertain
+/// answer key.
+({List<PdfQuestion> questions, Map<String, Object?> profile}) parseQuestions(
+  List<PdfItem> items,
+) {
+  if (_hasLegacyLayout(items)) {
+    final qs = groupQuestions(items);
+    final hasOptions = qs.any((q) => q.opts.isNotEmpty);
+    final hasCorrect = qs.any((q) => q.opts.any((o) => o.correct));
+    if (hasOptions && !hasCorrect) {
+      throw PdfFormatException(legacyNoCorrectErrorMessage());
+    }
+    return (questions: qs, profile: {'profile': 'legacy'});
+  }
+  final result = detectAndGroup(items);
+  if (result != null) {
+    return (questions: result.questions, profile: result.profile);
+  }
+  final qs = groupQuestions(items);
+  final hasOptions = qs.any((q) => q.opts.isNotEmpty);
+  final hasCorrect = qs.any((q) => q.opts.any((o) => o.correct));
+  if (hasOptions && !hasCorrect) {
+    throw PdfFormatException(recognitionErrorMessage());
+  }
+  final hasNumberedLines = items.any(
+    (it) =>
+        it is PdfTextItem &&
+        questionStyles.any((style) => style.re.hasMatch(it.text.trim())),
+  );
+  if (qs.isEmpty && hasNumberedLines) {
+    throw PdfFormatException(recognitionErrorMessage());
+  }
+  if (qs.isNotEmpty && !hasOptions) {
+    throw PdfFormatException(recognitionErrorMessage());
+  }
+  return (questions: qs, profile: {'profile': 'legacy'});
 }
